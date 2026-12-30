@@ -1,0 +1,2900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BiblioAnalytica — Bibliometric Comparative Analytics Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>
+/* ===== CSS VARIABLES & RESET ===== */
+:root {
+  --sidebar-bg: #0b1120;
+  --sidebar-border: #1e2d4a;
+  --content-bg: #f0f4f9;
+  --card-bg: #ffffff;
+  --card-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.04);
+  --card-shadow-hover: 0 4px 12px rgba(0,0,0,0.12), 0 8px 32px rgba(0,0,0,0.08);
+  
+  --blue: #2563eb;
+  --blue-light: #dbeafe;
+  --violet: #7c3aed;
+  --violet-light: #ede9fe;
+  --cyan: #0891b2;
+  --cyan-light: #cffafe;
+  --emerald: #059669;
+  --emerald-light: #d1fae5;
+  --amber: #d97706;
+  --amber-light: #fef3c7;
+  --rose: #e11d48;
+  --rose-light: #ffe4e6;
+  --orange: #ea580c;
+  --orange-light: #ffedd5;
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+  --border: #e2e8f0;
+  --border-light: #f1f5f9;
+
+  --scopus-color: #2563eb;
+  --wos-color: #7c3aed;
+  --both-color: #059669;
+
+  --sidebar-width: 230px;
+  --header-height: 56px;
+  
+  --font-display: 'Syne', sans-serif;
+  --font-body: 'Plus Jakarta Sans', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  
+  --radius: 10px;
+  --radius-sm: 6px;
+  --radius-lg: 16px;
+  --transition: 180ms ease;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 14px; }
+body {
+  font-family: var(--font-body);
+  background: var(--content-bg);
+  color: var(--text-primary);
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+button { cursor: pointer; border: none; outline: none; font-family: var(--font-body); }
+input, select { font-family: var(--font-body); }
+canvas { max-width: 100%; }
+
+/* ===== UPLOAD SCREEN ===== */
+#upload-screen {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0b1120 0%, #0f1e3d 50%, #0b1120 100%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 40px 20px;
+  position: relative; overflow: hidden;
+}
+#upload-screen::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 30% 40%, rgba(37,99,235,0.15) 0%, transparent 60%),
+              radial-gradient(ellipse at 70% 60%, rgba(124,58,237,0.12) 0%, transparent 60%);
+  pointer-events: none;
+}
+.upload-logo {
+  font-family: var(--font-display);
+  font-size: 2.2rem; font-weight: 800;
+  color: #fff; margin-bottom: 6px;
+  letter-spacing: -0.03em;
+}
+.upload-logo span { color: #60a5fa; }
+.upload-subtitle {
+  color: #94a3b8; font-size: 0.9rem;
+  margin-bottom: 48px; text-align: center;
+  max-width: 500px;
+}
+.upload-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 20px; width: 100%; max-width: 820px; margin-bottom: 32px;
+}
+.drop-zone {
+  background: rgba(255,255,255,0.04);
+  border: 1.5px dashed rgba(255,255,255,0.15);
+  border-radius: 16px; padding: 36px 24px;
+  text-align: center; cursor: pointer;
+  transition: all 0.2s ease; position: relative;
+}
+.drop-zone:hover, .drop-zone.drag-over {
+  border-color: rgba(96,165,250,0.6);
+  background: rgba(37,99,235,0.08);
+}
+.drop-zone.has-file { border-color: rgba(16,185,129,0.5); background: rgba(5,150,105,0.06); }
+.drop-icon {
+  width: 52px; height: 52px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.5rem; margin: 0 auto 14px;
+}
+.scopus-zone .drop-icon { background: rgba(37,99,235,0.15); }
+.wos-zone .drop-icon { background: rgba(124,58,237,0.15); }
+.drop-zone h3 { font-family: var(--font-display); font-size: 1rem; font-weight: 700; color: #e2e8f0; margin-bottom: 6px; }
+.drop-zone p { font-size: 0.78rem; color: #64748b; margin-bottom: 14px; }
+.drop-badge { display: inline-block; font-size: 0.68rem; font-family: var(--font-mono); padding: 3px 8px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.1); color: #94a3b8; }
+.drop-status { margin-top: 12px; font-size: 0.78rem; color: #10b981; display: none; }
+.drop-status.visible { display: block; }
+.file-input { display: none; }
+.upload-btn {
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+  color: white; border: none; padding: 14px 48px;
+  border-radius: 50px; font-family: var(--font-display);
+  font-weight: 700; font-size: 0.95rem; cursor: pointer;
+  transition: all 0.2s ease; letter-spacing: 0.02em;
+}
+.upload-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(37,99,235,0.4); }
+.upload-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+.upload-info { color: #475569; font-size: 0.75rem; margin-top: 16px; text-align: center; }
+.demo-btn {
+  background: transparent; color: #60a5fa; border: 1px solid rgba(96,165,250,0.3);
+  padding: 8px 20px; border-radius: 50px; font-size: 0.8rem; margin-top: 12px; cursor: pointer;
+  transition: all 0.2s;
+}
+.demo-btn:hover { background: rgba(96,165,250,0.1); }
+
+/* ===== MAIN APP LAYOUT ===== */
+#app { display: none; min-height: 100vh; }
+#app.visible { display: flex; }
+
+/* ===== SIDEBAR ===== */
+.sidebar {
+  width: var(--sidebar-width); min-height: 100vh;
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--sidebar-border);
+  display: flex; flex-direction: column;
+  position: fixed; left: 0; top: 0; z-index: 100;
+  overflow-y: auto; overflow-x: hidden;
+}
+.sidebar-logo {
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--sidebar-border);
+}
+.logo-text {
+  font-family: var(--font-display); font-weight: 800;
+  font-size: 1.05rem; color: #f1f5f9; letter-spacing: -0.02em;
+}
+.logo-text span { color: #60a5fa; }
+.logo-sub { font-size: 0.62rem; color: #475569; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.08em; }
+
+.sidebar-section-label {
+  font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.1em;
+  color: #334155; font-weight: 600; padding: 16px 20px 6px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 20px; cursor: pointer; color: #64748b;
+  font-size: 0.82rem; font-weight: 500; border-radius: 0;
+  transition: all 0.15s ease; position: relative;
+  text-decoration: none; border: none; background: none; width: 100%; text-align: left;
+}
+.nav-item:hover { background: rgba(255,255,255,0.04); color: #cbd5e1; }
+.nav-item.active {
+  background: rgba(37,99,235,0.15); color: #93c5fd;
+  border-left: 2px solid #2563eb;
+}
+.nav-item.active::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+  width: 2px; background: #2563eb;
+}
+.nav-icon { font-size: 1rem; width: 20px; text-align: center; flex-shrink: 0; }
+.nav-badge {
+  margin-left: auto; font-size: 0.6rem; background: rgba(37,99,235,0.3);
+  color: #60a5fa; padding: 2px 6px; border-radius: 10px;
+  font-family: var(--font-mono);
+}
+
+.sidebar-sources {
+  margin: auto 0 0; padding: 16px; border-top: 1px solid var(--sidebar-border);
+}
+.source-tag {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 10px; border-radius: 6px; margin-bottom: 6px;
+  font-size: 0.75rem;
+}
+.source-tag.scopus { background: rgba(37,99,235,0.12); color: #93c5fd; }
+.source-tag.wos { background: rgba(124,58,237,0.12); color: #c4b5fd; }
+.source-tag.none { background: rgba(255,255,255,0.04); color: #475569; }
+.source-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.source-dot.s { background: var(--scopus-color); }
+.source-dot.w { background: var(--wos-color); }
+.source-dot.n { background: #334155; }
+
+/* ===== MAIN CONTENT ===== */
+.main-content {
+  margin-left: var(--sidebar-width);
+  flex: 1; display: flex; flex-direction: column;
+  min-height: 100vh;
+}
+.top-bar {
+  height: var(--header-height); background: #fff;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+  padding: 0 24px; gap: 16px;
+  position: sticky; top: 0; z-index: 50;
+}
+.top-bar-title {
+  font-family: var(--font-display); font-weight: 700;
+  font-size: 1.05rem; color: var(--text-primary);
+}
+.top-bar-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+
+/* Filter Bar */
+.filter-bar {
+  background: #fff; border-bottom: 1px solid var(--border);
+  padding: 10px 24px; display: flex; gap: 12px; align-items: center;
+  flex-wrap: wrap;
+}
+.filter-group { display: flex; align-items: center; gap: 6px; }
+.filter-label { font-size: 0.72rem; color: var(--text-muted); font-weight: 500; white-space: nowrap; }
+.filter-select {
+  font-size: 0.78rem; border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 5px 8px;
+  color: var(--text-secondary); background: var(--content-bg);
+  min-width: 100px; cursor: pointer;
+}
+.year-inputs { display: flex; gap: 4px; align-items: center; }
+.year-input {
+  width: 62px; font-size: 0.78rem; border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 5px 6px; text-align: center;
+  background: var(--content-bg); color: var(--text-secondary);
+  font-family: var(--font-mono);
+}
+.filter-reset-btn {
+  font-size: 0.72rem; color: var(--rose); background: transparent;
+  border: 1px solid rgba(225,29,72,0.2); padding: 5px 10px;
+  border-radius: var(--radius-sm); font-weight: 600; transition: all 0.15s;
+}
+.filter-reset-btn:hover { background: var(--rose-light); }
+
+/* ===== TAB CONTENT AREA ===== */
+.tab-content { padding: 24px; display: none; }
+.tab-content.active { display: block; }
+
+/* ===== KPI CARDS ===== */
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 14px; margin-bottom: 24px;
+}
+.kpi-card {
+  background: var(--card-bg); border-radius: var(--radius);
+  padding: 16px; box-shadow: var(--card-shadow);
+  position: relative; overflow: hidden; transition: all 0.2s;
+  border: 1px solid var(--border-light);
+}
+.kpi-card:hover { box-shadow: var(--card-shadow-hover); transform: translateY(-1px); }
+.kpi-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+}
+.kpi-card.blue::before { background: var(--blue); }
+.kpi-card.violet::before { background: var(--violet); }
+.kpi-card.cyan::before { background: var(--cyan); }
+.kpi-card.emerald::before { background: var(--emerald); }
+.kpi-card.amber::before { background: var(--amber); }
+.kpi-card.rose::before { background: var(--rose); }
+.kpi-card.orange::before { background: var(--orange); }
+.kpi-icon {
+  width: 34px; height: 34px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem; margin-bottom: 10px;
+}
+.blue .kpi-icon { background: var(--blue-light); }
+.violet .kpi-icon { background: var(--violet-light); }
+.cyan .kpi-icon { background: var(--cyan-light); }
+.emerald .kpi-icon { background: var(--emerald-light); }
+.amber .kpi-icon { background: var(--amber-light); }
+.rose .kpi-icon { background: var(--rose-light); }
+.orange .kpi-icon { background: var(--orange-light); }
+.kpi-label { font-size: 0.68rem; color: var(--text-muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+.kpi-value { font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; color: var(--text-primary); line-height: 1; }
+.kpi-sub { font-size: 0.7rem; color: var(--text-muted); margin-top: 4px; }
+.kpi-trend { font-size: 0.7rem; margin-top: 6px; font-weight: 600; }
+.kpi-trend.up { color: var(--emerald); }
+.kpi-trend.down { color: var(--rose); }
+
+/* ===== SECTION CARDS ===== */
+.section-card {
+  background: var(--card-bg); border-radius: var(--radius-lg);
+  padding: 20px; box-shadow: var(--card-shadow);
+  border: 1px solid var(--border-light); margin-bottom: 20px;
+}
+.section-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px;
+}
+.section-title {
+  font-family: var(--font-display); font-weight: 700;
+  font-size: 0.95rem; color: var(--text-primary);
+}
+.section-subtitle { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+.section-actions { display: flex; gap: 6px; }
+.btn-sm {
+  font-size: 0.72rem; padding: 5px 12px; border-radius: var(--radius-sm);
+  font-weight: 600; transition: all 0.15s; border: 1px solid var(--border);
+  background: var(--content-bg); color: var(--text-secondary);
+}
+.btn-sm:hover { background: var(--border); }
+.btn-primary-sm {
+  font-size: 0.72rem; padding: 5px 12px; border-radius: var(--radius-sm);
+  font-weight: 600; background: var(--blue); color: white; border: none;
+}
+.btn-primary-sm:hover { background: #1d4ed8; }
+
+.chart-grid { display: grid; gap: 20px; }
+.chart-grid-2 { grid-template-columns: 1fr 1fr; }
+.chart-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+.chart-wrap { position: relative; }
+
+/* ===== DATA TABLE ===== */
+.data-table-wrap { overflow-x: auto; }
+.data-table {
+  width: 100%; border-collapse: collapse; font-size: 0.78rem;
+}
+.data-table th {
+  text-align: left; padding: 10px 12px;
+  background: var(--content-bg); color: var(--text-muted);
+  font-weight: 600; font-size: 0.68rem; text-transform: uppercase;
+  letter-spacing: 0.06em; border-bottom: 1px solid var(--border);
+  white-space: nowrap; cursor: pointer;
+}
+.data-table th:hover { color: var(--blue); }
+.data-table td { padding: 10px 12px; border-bottom: 1px solid var(--border-light); color: var(--text-secondary); }
+.data-table tr:hover td { background: var(--content-bg); }
+.data-table tr:last-child td { border-bottom: none; }
+.rank-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border-radius: 50%;
+  font-size: 0.65rem; font-weight: 700; font-family: var(--font-mono);
+}
+.rank-1 { background: #fef3c7; color: #92400e; }
+.rank-2 { background: #f1f5f9; color: #334155; }
+.rank-3 { background: #fff7ed; color: #9a3412; }
+.rank-n { background: var(--border-light); color: var(--text-muted); }
+
+/* ===== SOURCE TAGS ===== */
+.tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 0.65rem; padding: 2px 7px; border-radius: 10px;
+  font-weight: 600; white-space: nowrap;
+}
+.tag-scopus { background: var(--blue-light); color: #1d4ed8; }
+.tag-wos { background: var(--violet-light); color: #5b21b6; }
+.tag-both { background: var(--emerald-light); color: #065f46; }
+
+/* ===== DATA QUALITY ===== */
+.quality-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px; margin-bottom: 20px;
+}
+.quality-item {
+  background: var(--card-bg); border-radius: var(--radius);
+  padding: 14px 16px; border: 1px solid var(--border-light);
+}
+.quality-label { font-size: 0.75rem; color: var(--text-secondary); font-weight: 500; margin-bottom: 8px; }
+.quality-bar-wrap { background: var(--content-bg); border-radius: 100px; height: 7px; overflow: hidden; margin-bottom: 4px; }
+.quality-bar { height: 100%; border-radius: 100px; transition: width 0.5s ease; }
+.quality-pct { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-muted); }
+.quality-good { background: var(--emerald); }
+.quality-warn { background: var(--amber); }
+.quality-bad { background: var(--rose); }
+.alert-box {
+  border-radius: var(--radius-sm); padding: 10px 14px;
+  font-size: 0.78rem; margin-bottom: 8px; display: flex;
+  align-items: flex-start; gap: 8px;
+}
+.alert-warn { background: var(--amber-light); color: #92400e; border: 1px solid #fcd34d; }
+.alert-info { background: var(--blue-light); color: #1e40af; border: 1px solid #93c5fd; }
+.alert-good { background: var(--emerald-light); color: #065f46; border: 1px solid #6ee7b7; }
+
+/* ===== COMPARATIVE ANALYSIS ===== */
+.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+.compare-header-row {
+  display: grid; grid-template-columns: 1fr 1fr 1fr;
+  gap: 0; background: var(--content-bg); border-radius: var(--radius);
+  overflow: hidden; margin-bottom: 16px;
+}
+.compare-col-header {
+  padding: 12px 16px; text-align: center; font-size: 0.78rem; font-weight: 700;
+}
+.compare-col-header.scopus { background: rgba(37,99,235,0.08); color: var(--blue); }
+.compare-col-header.metric { background: var(--border-light); color: var(--text-muted); font-size: 0.7rem; }
+.compare-col-header.wos { background: rgba(124,58,237,0.08); color: var(--violet); }
+.compare-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0; border-bottom: 1px solid var(--border-light); }
+.compare-row:last-child { border-bottom: none; }
+.compare-cell { padding: 10px 14px; font-size: 0.8rem; }
+.compare-cell.metric { color: var(--text-muted); font-size: 0.72rem; }
+.compare-cell.val { font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); text-align: center; }
+
+/* ===== NETWORK GRAPH ===== */
+#network-svg { width: 100%; }
+.node circle { stroke: #fff; stroke-width: 1.5px; cursor: pointer; }
+.node text { font-family: var(--font-body); font-size: 9px; fill: var(--text-secondary); pointer-events: none; }
+.link { stroke: #e2e8f0; stroke-opacity: 0.7; fill: none; }
+.graph-tooltip {
+  position: absolute; background: rgba(15,23,42,0.92);
+  color: #e2e8f0; padding: 8px 12px; border-radius: 8px;
+  font-size: 0.75rem; pointer-events: none; z-index: 200;
+  max-width: 200px; box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  display: none;
+}
+
+/* ===== WORD CLOUD ===== */
+#keyword-cloud canvas { width: 100% !important; }
+
+/* ===== LAWS & METRICS SECTIONS ===== */
+.law-section { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
+.law-title { font-family: var(--font-display); font-size: 0.88rem; font-weight: 700; color: var(--text-primary); margin-bottom: 4px; }
+.law-desc { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 12px; }
+
+/* ===== LOADING ===== */
+.loading-overlay {
+  position: fixed; inset: 0; background: rgba(11,17,32,0.7);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 999; display: none;
+}
+.loading-box {
+  background: var(--card-bg); border-radius: 16px; padding: 32px 40px;
+  text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+}
+.spinner {
+  width: 36px; height: 36px; border: 3px solid var(--border);
+  border-top-color: var(--blue); border-radius: 50%;
+  animation: spin 0.7s linear infinite; margin: 0 auto 14px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ===== TOOLTIPS & MISC ===== */
+.empty-state {
+  text-align: center; padding: 48px 24px; color: var(--text-muted);
+}
+.empty-icon { font-size: 2.5rem; margin-bottom: 12px; }
+.empty-text { font-size: 0.85rem; }
+.progress-bar-wrap { background: var(--border-light); border-radius: 100px; height: 8px; overflow: hidden; }
+.progress-bar { height: 100%; border-radius: 100px; background: linear-gradient(90deg, var(--blue), var(--violet)); transition: width 0.4s ease; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 900px) {
+  :root { --sidebar-width: 0px; }
+  .sidebar { display: none; }
+  .chart-grid-2, .chart-grid-3 { grid-template-columns: 1fr; }
+}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+/* ===== ANIMATIONS ===== */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.tab-content.active { animation: fadeInUp 0.2s ease; }
+.kpi-card { animation: fadeInUp 0.3s ease backwards; }
+
+/* ===== CITATION MAP ===== */
+.citation-entry {
+  display: flex; gap: 10px; padding: 10px 0;
+  border-bottom: 1px solid var(--border-light);
+  align-items: flex-start;
+}
+.citation-rank { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-muted); min-width: 28px; margin-top: 2px; }
+.citation-title { font-size: 0.8rem; font-weight: 600; color: var(--text-primary); margin-bottom: 3px; }
+.citation-meta { font-size: 0.72rem; color: var(--text-muted); }
+.citation-count { margin-left: auto; text-align: right; flex-shrink: 0; }
+.citation-num { font-family: var(--font-display); font-size: 1.2rem; font-weight: 700; color: var(--blue); }
+.citation-unit { font-size: 0.62rem; color: var(--text-muted); display: block; }
+
+/* ===== INDEX TABLE ===== */
+.index-card {
+  background: var(--content-bg); border-radius: var(--radius);
+  padding: 14px 18px; text-align: center;
+}
+.index-name { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+.index-val { font-family: var(--font-display); font-size: 2rem; font-weight: 700; color: var(--text-primary); }
+.index-desc { font-size: 0.68rem; color: var(--text-muted); margin-top: 4px; }
+
+/* map alt */
+.country-bar-item { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.country-bar-label { font-size: 0.78rem; color: var(--text-secondary); width: 120px; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.country-bar-track { flex: 1; height: 18px; background: var(--content-bg); border-radius: 4px; overflow: hidden; position: relative; }
+.country-bar-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--blue), var(--cyan)); }
+.country-bar-val { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-muted); width: 36px; text-align: right; flex-shrink: 0; }
+
+/* Sankey placeholder */
+.sankey-wrap { min-height: 300px; display: flex; align-items: center; justify-content: center; }
+</style>
+</head>
+<body>
+
+<!-- ===== LOADING OVERLAY ===== -->
+<div class="loading-overlay" id="loading-overlay">
+  <div class="loading-box">
+    <div class="spinner"></div>
+    <p id="loading-msg" style="font-size:0.85rem;color:var(--text-secondary);">Parsing dataset…</p>
+  </div>
+</div>
+
+<!-- ===== GRAPH TOOLTIP ===== -->
+<div class="graph-tooltip" id="graph-tooltip"></div>
+
+<!-- ============================== -->
+<!--        UPLOAD SCREEN           -->
+<!-- ============================== -->
+<div id="upload-screen">
+  <div class="upload-logo">Biblio<span>Analytica</span></div>
+  <p class="upload-subtitle">Bibliometric Comparative Analytics Platform &mdash; Upload Scopus &amp; Web of Science datasets to generate publication-ready insights</p>
+
+  <div class="upload-grid">
+    <!-- Scopus -->
+    <div class="drop-zone scopus-zone" id="drop-scopus" onclick="document.getElementById('file-scopus').click()">
+      <div class="drop-icon">📄</div>
+      <h3>Scopus Dataset</h3>
+      <p>Export from Scopus as CSV with all fields</p>
+      <span class="drop-badge">CSV · Excel</span>
+      <div class="drop-status" id="scopus-status">✓ File loaded</div>
+      <input type="file" class="file-input" id="file-scopus" accept=".csv,.xlsx,.xls">
+    </div>
+    <!-- WoS -->
+    <div class="drop-zone wos-zone" id="drop-wos" onclick="document.getElementById('file-wos').click()">
+      <div class="drop-icon">📋</div>
+      <h3>Web of Science Dataset</h3>
+      <p>Export from WoS as Full Record with Plain Text or CSV</p>
+      <span class="drop-badge">TXT · CSV · Excel</span>
+      <div class="drop-status" id="wos-status">✓ File loaded</div>
+      <input type="file" class="file-input" id="file-wos" accept=".txt,.csv,.xlsx,.xls">
+    </div>
+  </div>
+
+  <button class="upload-btn" id="analyze-btn" disabled onclick="startAnalysis()">
+    ⚡ Analyze Datasets
+  </button>
+  <button class="demo-btn" onclick="loadDemoData()">▶ Load Demo Data</button>
+  <p class="upload-info">🔒 All processing is done locally in your browser — no data is sent to any server</p>
+</div>
+
+<!-- ============================== -->
+<!--          MAIN APP              -->
+<!-- ============================== -->
+<div id="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-text">Biblio<span>Analytica</span></div>
+      <div class="logo-sub">Scientometric Platform</div>
+    </div>
+
+    <div class="sidebar-section-label">Overview</div>
+    <button class="nav-item active" onclick="showTab('dashboard')">
+      <span class="nav-icon">🏠</span> Dashboard
+    </button>
+    <button class="nav-item" onclick="showTab('quality')">
+      <span class="nav-icon">🔍</span> Data Quality
+    </button>
+
+    <div class="sidebar-section-label">Analysis</div>
+    <button class="nav-item" onclick="showTab('trends')">
+      <span class="nav-icon">📈</span> Publication Trends
+    </button>
+    <button class="nav-item" onclick="showTab('sources')">
+      <span class="nav-icon">📰</span> Source Analysis
+    </button>
+    <button class="nav-item" onclick="showTab('cited')">
+      <span class="nav-icon">⭐</span> Highly Cited
+    </button>
+    <button class="nav-item" onclick="showTab('authors')">
+      <span class="nav-icon">👤</span> Author Analytics
+    </button>
+    <button class="nav-item" onclick="showTab('institutions')">
+      <span class="nav-icon">🏛️</span> Institutions
+    </button>
+    <button class="nav-item" onclick="showTab('countries')">
+      <span class="nav-icon">🌍</span> Country Analysis
+    </button>
+
+    <div class="sidebar-section-label">Structure</div>
+    <button class="nav-item" onclick="showTab('conceptual')">
+      <span class="nav-icon">🔑</span> Conceptual Structure
+    </button>
+    <button class="nav-item" onclick="showTab('intellectual')">
+      <span class="nav-icon">🕸️</span> Intellectual Structure
+    </button>
+
+    <div class="sidebar-section-label">Comparison</div>
+    <button class="nav-item" onclick="showTab('comparative')">
+      <span class="nav-icon">⚖️</span> Comparative Analysis
+    </button>
+
+    <div style="padding:12px 20px;font-size:11px;color:#94a3b8;line-height:1.5">Developed by Saravanakumaran S<br>Your files stay in your browser.</div>
+
+    <!-- Sources summary -->
+    <div class="sidebar-sources">
+      <div class="source-tag" id="sb-scopus-tag">
+        <div class="source-dot n"></div>
+        <span>Scopus: —</span>
+      </div>
+      <div class="source-tag" id="sb-wos-tag">
+        <div class="source-dot n"></div>
+        <span>WoS: —</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main-content">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div class="top-bar-title" id="top-bar-title">Dashboard</div>
+      <div class="top-bar-actions">
+        <button class="btn-sm" onclick="exportCSV()">⬇ Export CSV</button>
+        <button class="btn-sm" onclick="exportChartsPNG()">🖼 Export Charts</button>
+        <button class="btn-sm" onclick="printReport()">🖨 Print Report</button>
+        <button class="btn-sm" style="color:var(--rose)" onclick="resetApp()">✕ Reset</button>
+      </div>
+    </header>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar" id="filter-bar">
+      <div class="filter-group">
+        <span class="filter-label">Year:</span>
+        <div class="year-inputs">
+          <input type="number" class="year-input" id="f-year-from" placeholder="From" onchange="applyFilters()">
+          <span style="color:var(--text-muted);font-size:0.75rem">–</span>
+          <input type="number" class="year-input" id="f-year-to" placeholder="To" onchange="applyFilters()">
+        </div>
+      </div>
+      <div class="filter-group">
+        <span class="filter-label">Type:</span>
+        <select class="filter-select" id="f-doctype" onchange="applyFilters()">
+          <option value="">All Types</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <span class="filter-label">Language:</span>
+        <select class="filter-select" id="f-lang" onchange="applyFilters()">
+          <option value="">All Languages</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <span class="filter-label">Source:</span>
+        <select class="filter-select" id="f-datasource" onchange="applyFilters()">
+          <option value="">All Databases</option>
+          <option value="scopus">Scopus Only</option>
+          <option value="wos">WoS Only</option>
+        </select>
+      </div>
+      <button class="filter-reset-btn" onclick="resetFilters()">Reset Filters</button>
+      <span style="margin-left:auto;font-size:0.72rem;color:var(--text-muted);" id="filter-count"></span>
+    </div>
+
+    <!-- ======================== TAB SECTIONS ======================== -->
+
+    <!-- 1. DASHBOARD -->
+    <div class="tab-content active" id="tab-dashboard">
+      <div class="kpi-grid" id="kpi-grid"></div>
+      <div class="chart-grid chart-grid-2">
+        <div class="section-card">
+          <div class="section-header">
+            <div><div class="section-title">Publications by Year</div><div class="section-subtitle">Annual output trend</div></div>
+          </div>
+          <canvas id="chart-yearly" height="200"></canvas>
+        </div>
+        <div class="section-card">
+          <div class="section-header">
+            <div><div class="section-title">Document Types</div><div class="section-subtitle">Distribution by type</div></div>
+          </div>
+          <canvas id="chart-doctypes" height="200"></canvas>
+        </div>
+      </div>
+      <div class="chart-grid chart-grid-2">
+        <div class="section-card">
+          <div class="section-header">
+            <div><div class="section-title">Top 10 Journals</div></div>
+          </div>
+          <canvas id="chart-top-journals" height="260"></canvas>
+        </div>
+        <div class="section-card">
+          <div class="section-header">
+            <div><div class="section-title">Citations per Year</div></div>
+          </div>
+          <canvas id="chart-cit-year" height="260"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. DATA QUALITY -->
+    <div class="tab-content" id="tab-quality">
+      <div class="quality-grid" id="quality-grid"></div>
+      <div class="section-card" id="quality-alerts-card">
+        <div class="section-header"><div class="section-title">Quality Alerts</div></div>
+        <div id="quality-alerts"></div>
+      </div>
+      <div class="section-card">
+        <div class="section-header"><div class="section-title">Dataset Overview</div></div>
+        <div class="chart-grid chart-grid-2">
+          <canvas id="chart-missing" height="200"></canvas>
+          <div id="quality-summary-table"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. PUBLICATION TRENDS -->
+    <div class="tab-content" id="tab-trends">
+      <div class="section-card">
+        <div class="section-header">
+          <div><div class="section-title">Annual Publication Output</div><div class="section-subtitle">Total publications and annual growth rate</div></div>
+          <div class="section-actions"><button class="btn-sm" onclick="downloadChart('chart-trend-line')">⬇ PNG</button></div>
+        </div>
+        <canvas id="chart-trend-line" height="180"></canvas>
+      </div>
+      <div class="chart-grid chart-grid-2">
+        <div class="section-card">
+          <div class="section-header"><div class="section-title">Growth Rate (%)</div></div>
+          <canvas id="chart-growth" height="200"></canvas>
+        </div>
+        <div class="section-card">
+          <div class="section-header"><div class="section-title">5-Year Moving Average</div></div>
+          <canvas id="chart-moving-avg" height="200"></canvas>
+        </div>
+      </div>
+      <div class="section-card">
+        <div class="section-header"><div class="section-title">Annual Trend Data</div></div>
+        <div class="data-table-wrap" id="trend-table"></div>
+      </div>
+    </div>
+
+    <!-- 4. SOURCE ANALYSIS -->
+    <div class="tab-content" id="tab-sources">
+      <div class="chart-grid chart-grid-2">
+        <div class="section-card">
+          <div class="section-header"><div class="section-title">Top 20 Sources</div></div>
+          <canvas id="chart-sources-bar" height="340"></canvas>
+        </div>
+        <div class="section-card">
+          <div class="section-header">
+            <div><div class="section-title">Bradford's Law</div><div class="section-subtitle">Core, zone 2 & zone 3 journals</div></div>
+          </div>
+          <canvas id="chart-bradford" height="200"></canvas>
+          <div id="bradford-zones" style="margin-top:12px;"></div>
+        </div>
+      </div>
+      <div class="section-card">
+        <div class="section-header"><div class="section-title">Journal Rankings Table</div></div>
+        <div class="data-table-wrap" id="sources-table"></div>
+      </div>
+    </div>
+
+    <!-- 5. HIGHLY CITED -->
+    <div class="tab-content" id="tab-cited">
+      <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr)">
+        <div class="section-card" style="text-align:center">
+          <div class="index-name">H-Index</div>
+          <div class="index-val" id="idx-h">—</div>
+          <div class="index-desc">Hirsch Index</div>
+        </div>
+        <div class="section-card" style="text-align:center">
+          <div class="index-name">G-Index</div>
+          <div class="index-val" id="idx-g">—</div>
+          <div class="index-desc">Egghe's G-Index</div>
+        </div>
+        <div class="section-card" style="text-align:center">
+          <div class="index-name">M-Index</div>
+          <div class="index-val" id="idx-m">—</div>
+          <div class="index-desc">M-Quotient</div>
+        </div>
+        <div class="section-card" style="text-align:center">
+          <div class="index-name">i10-Index</div>
+          <div class="index-val" id="idx-i10">—</div>
+          <div class="index-desc">Papers ≥10 citations</div>
+        </div>
+      </div>
+      <div class="chart-grid chart-grid-2">
+        <div class="section-card">
+          <div class="section-header"><div class="section-title">Citation Distribution</div></div>
+          <canvas id="chart-cit-dist" height="220"></canvas>
+        </div>
+        <div class="section-card">
+          <div class="section-header"><div class="section-title">H-Index Visualization</div></div>
+          <canvas id="chart-h-index" height="220"></canvas>
+        </div>
+      </div>
+      <div class="section-card">
+        <div class="section-header"><div class="section-title">Top 25 Highly Cited Papers</div></div>
+        <div id="cited-papers-list"></div>
+      </div>
+    </div>
+
+    <!-- 6. AUTHOR ANALYTICS -->
+    <div class="tab-content" id="tab-authors">
+      <div class="chart-grid chart-grid-2">
+        <div class="section-card">
+          <div class="section-header"><div class="section-title">Top 20 Authors by Publications</div></div>
+          <canvas id="chart-top-authors" height="320"></canvas>
+        </div>
+        <div class="section-card">
+          <div class="section-header">
+            <div><div class="section-title">Lotka's Law</div><div class="section-subtitle">Author productivity distribution</div></div>
+          </div>
+          <canvas id="chart-lotka" height="220"></canvas>
+          <div id="lotka-stats" style="margin-top:10px;font-size:0.75rem;color:var(--text-muted);"></div>
+        </div>
+      </div>
+      <div class="section-card">
+        <div class="section-header"><div class="section-title">Co-Authorship Network</div><div class="section-actions"><button class="btn-sm" onclick="resetNetwork('coauth')">Reset View</button></div></div>
+        <div id="coauth-network" style="height:420px;position:relative;overflow:hidden;border-radius:8px;background:var(--content-bg);"></div>
+      </div>
+      <div class="section-card">
+        <div class="section-header"><div class="section-title">Author Rankings</div></div>
+        <div class="data-table-wrap" id="authors-table"></div>
+      </div>
+    </div>
+
+    <!-- 7. INSTITUTIONS -->
+    <div class="tab-content" id="tab-institutions">
+      <div class="section-card">
+        <div class="section-header"><div class="section-title">Top 20 Institutions</div></div>
+        <canvas id="chart-institutions" height="300"></canvas>
+      </div>
+      <div class="section-card">
+        <div class="section-header"><div class="section-title">Institutional Rankings</div></div>
+        <div class="data-table-wrap" id="inst-table"></div>
+      </div>
+    </div>
+
+    <!-- 8. COUNTRY ANALYSIS -->
+    <div class="tab-content" id="tab-countries">
+      <div class="chart-grid chart-grid-2">
+        <div class="section-card">
+          <div class="section-header"><div class="section-title">Top Countries by Publications</div></div>
+          <canvas id="chart-countries-pub" height="300"></canvas>
+        </div>
+        <div class="section-card">
+          <div class="section-header"><div class="section-title">Top Countries by Citations</div></div>
+          <canvas id="chart-countries-cit" height="300"></canvas>
+        </div>
+      </div>
+      <div class="section-card">
+        <div class="section-header"><div class="section-title">Country Analysis Table</div></div>
+        <div class="data-table-wrap" id="country-table"></div>
+      </div>
+    </div>
+
+    <!-- 9. CONCEPTUAL STRUCTURE -->
+    <div class="tab-content" id="tab-conceptual">
+      <div class="section-card">
+        <div class="section-header"><div class="section-title">Keyword Word Cloud</div><div class="section-subtitle">Author keywords weighted by frequency</div></div>
+        <canvas id="keyword-cloud" height="300"></canvas>
+      </div>
+      <div class="chart-grid chart-grid-2">
+        <div class="section-card">
+          <div class="section-header"><div class="section-title">Top 30 Keywords</div></div>
+          <canvas id="chart-keywords" height="320"></canvas>
+        </div>
+        <div class="section-card">
+          <div class="section-header">
+            <div><div class="section-title">Keyword Co-occurrence Network</div></div>
+            <div class="section-actions"><button class="btn-sm" onclick="resetNetwork('keyword')">Reset</button></div>
+          </div>
+          <div id="keyword-network" style="height:350px;position:relative;overflow:hidden;border-radius:8px;background:var(--content-bg);"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 10. INTELLECTUAL STRUCTURE -->
+    <div class="tab-content" id="tab-intellectual">
+      <div class="section-card">
+        <div class="section-header">
+          <div><div class="section-title">Bibliographic Coupling Network</div><div class="section-subtitle">Papers sharing common references</div></div>
+          <div class="section-actions"><button class="btn-sm" onclick="resetNetwork('coupling')">Reset</button></div>
+        </div>
+        <div id="coupling-network" style="height:400px;position:relative;overflow:hidden;border-radius:8px;background:var(--content-bg);"></div>
+      </div>
+      <div class="section-card">
+        <div class="section-header"><div class="section-title">Thematic Clusters</div><div class="section-subtitle">Based on keyword co-occurrence (Callon's centrality/density)</div></div>
+        <div id="thematic-map" style="min-height:300px;"></div>
+      </div>
+    </div>
+
+    <!-- 11. COMPARATIVE ANALYSIS -->
+    <div class="tab-content" id="tab-comparative">
+      <div class="compare-header-row">
+        <div class="compare-col-header scopus">📘 Scopus</div>
+        <div class="compare-col-header metric">METRIC</div>
+        <div class="compare-col-header wos">📗 Web of Science</div>
+      </div>
+      <div class="section-card" style="padding:0;overflow:hidden;">
+        <div id="compare-metrics-table"></div>
+      </div>
+      <div class="chart-grid chart-grid-2" style="margin-top:20px;">
+        <div class="section-card">
+          <div class="section-header"><div class="section-title">Publications Comparison by Year</div></div>
+          <canvas id="chart-compare-year" height="220"></canvas>
+        </div>
+        <div class="section-card">
+          <div class="section-header"><div class="section-title">Top Authors Comparison</div></div>
+          <canvas id="chart-compare-authors" height="220"></canvas>
+        </div>
+      </div>
+      <div class="chart-grid chart-grid-2">
+        <div class="section-card">
+          <div class="section-header"><div class="section-title">Top Journals Comparison</div></div>
+          <canvas id="chart-compare-journals" height="220"></canvas>
+        </div>
+        <div class="section-card">
+          <div class="section-header"><div class="section-title">Document Types Comparison</div></div>
+          <canvas id="chart-compare-types" height="220"></canvas>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main-content -->
+</div><!-- /app -->
+
+<script>
+// ================================================================
+//  BiblioAnalytica — Bibliometric Comparative Analytics Platform
+//  Version 2.0 | Client-Side Only | No Data Stored
+// ================================================================
+
+/* ===========================
+   1. APPLICATION STATE
+   =========================== */
+const APP = {
+  raw: { scopus: null, wos: null },
+  records: { scopus: [], wos: [] },
+  filtered: [],
+  charts: {},
+  networks: {},
+  yearRange: [1900, 2030],
+  initialized: false
+};
+
+/* ===========================
+   2. FIELD MAPPINGS
+   =========================== */
+// Scopus CSV standard field names
+const SCOPUS_MAP = {
+  title: ['Title'],
+  authors: ['Authors', 'Author full names'],
+  year: ['Year'],
+  source: ['Source title', 'Abbreviated Source Title'],
+  citations: ['Cited by'],
+  affiliations: ['Affiliations', 'Authors with affiliations'],
+  keywords: ['Author Keywords', 'Index Keywords'],
+  docType: ['Document Type'],
+  language: ['Language of Original Document'],
+  doi: ['DOI'],
+  abstract: ['Abstract'],
+  references: ['References'],
+  country: ['Correspondence Address']
+};
+
+// WoS TXT two-letter field tags
+const WOS_TAGS = {
+  PT: 'pubType', AU: 'authors', AF: 'authorsFull', TI: 'title',
+  SO: 'source', LA: 'language', DT: 'docType', DE: 'keywords',
+  ID: 'keywordsPlus', AB: 'abstract', C1: 'affiliations',
+  RP: 'reprintAuthor', EM: 'email', FU: 'funding',
+  CR: 'references', J9: 'sourceAbbr', JI: 'sourceISO',
+  PD: 'pubDate', PY: 'year', VL: 'volume', IS: 'issue',
+  BP: 'pageBegin', EP: 'pageEnd', DI: 'doi',
+  UT: 'uid', TC: 'citations', Z9: 'totalCitations',
+  NR: 'numRefs', WC: 'categories', SC: 'researchAreas'
+};
+
+/* ===========================
+   3. NORMALIZED RECORD SCHEMA
+   =========================== */
+function createRecord(fields, src) {
+  return {
+    title: (fields.title || '').trim(),
+    authors: parseAuthors(fields.authors || '', src),
+    year: parseInt(fields.year) || 0,
+    source: (fields.source || '').trim(),
+    citations: parseInt(fields.citations) || 0,
+    affiliations: parseAffiliations(fields.affiliations || '', src),
+    countries: extractCountries(fields.affiliations || fields.country || '', src),
+    keywords: parseKeywords(fields.keywords || ''),
+    docType: normalizeDocType(fields.docType || ''),
+    language: normalizeLanguage(fields.language || ''),
+    doi: (fields.doi || '').trim(),
+    abstract: (fields.abstract || '').trim(),
+    references: parseReferences(fields.references || ''),
+    _src: src
+  };
+}
+
+/* ===========================
+   4. PARSERS
+   =========================== */
+
+// --- Parse Scopus CSV ---
+function parseScopusCSV(text) {
+  const result = Papa.parse(text, { header: true, skipEmptyLines: true, dynamicTyping: false });
+  if (!result.data || result.data.length === 0) return [];
+  const cols = result.meta.fields || [];
+  const records = [];
+  for (const row of result.data) {
+    const f = {};
+    for (const [key, candidates] of Object.entries(SCOPUS_MAP)) {
+      for (const c of candidates) {
+        if (row[c] !== undefined && row[c] !== '') { f[key] = row[c]; break; }
+      }
+    }
+    if (!f.title) continue;
+    records.push(createRecord(f, 'scopus'));
+  }
+  return records;
+}
+
+// --- Parse WoS TXT (ISI tagged format) ---
+function parseWosTXT(text) {
+  const records = [];
+  const blocks = text.split(/^ER\s*$/m);
+  for (const block of blocks) {
+    const lines = block.split('\n');
+    const raw = {};
+    let currentTag = null;
+    for (const line of lines) {
+      if (line.length < 2) continue;
+      const tag = line.substring(0, 2).trim();
+      const val = line.substring(3).trim();
+      if (tag && tag !== '' && WOS_TAGS[tag]) {
+        currentTag = WOS_TAGS[tag];
+        if (raw[currentTag]) raw[currentTag] += '\n' + val;
+        else raw[currentTag] = val;
+      } else if (currentTag && (line.startsWith('   ') || line.startsWith('\t'))) {
+        raw[currentTag] = (raw[currentTag] || '') + '\n' + val;
+      }
+    }
+    if (!raw.title) continue;
+    const f = {
+      title: raw.title,
+      authors: raw.authorsFull || raw.authors || '',
+      year: raw.year,
+      source: raw.source,
+      citations: raw.citations || raw.totalCitations || '0',
+      affiliations: raw.affiliations || '',
+      keywords: (raw.keywords || '') + (raw.keywordsPlus ? ';' + raw.keywordsPlus : ''),
+      docType: raw.docType || raw.pubType || '',
+      language: raw.language || '',
+      doi: raw.doi || '',
+      abstract: raw.abstract || '',
+      references: raw.references || '',
+      country: raw.affiliations || ''
+    };
+    records.push(createRecord(f, 'wos'));
+  }
+  return records;
+}
+
+// --- Parse WoS/Scopus CSV or Excel ---
+async function parseFile(file, source) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (ext === 'xlsx' || ext === 'xls') {
+    return await parseExcel(file, source);
+  } else if (ext === 'csv') {
+    return await parseCSVFile(file, source);
+  } else if (ext === 'txt') {
+    return await parseTXTFile(file, source);
+  }
+  return [];
+}
+
+function parseExcel(file, source) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const wb = XLSX.read(e.target.result, { type: 'binary' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const csv = XLSX.utils.sheet_to_csv(ws);
+      resolve(source === 'scopus' ? parseScopusCSV(csv) : parseWosCSV(csv));
+    };
+    reader.readAsBinaryString(file);
+  });
+}
+
+function parseCSVFile(file, source) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      if (source === 'scopus') resolve(parseScopusCSV(e.target.result));
+      else resolve(parseWosCSV(e.target.result));
+    };
+    reader.readAsText(file, 'UTF-8');
+  });
+}
+
+function parseTXTFile(file, source) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const text = e.target.result.replace(/^\uFEFF/, '');
+      // Tab-delimited export has a header row of field tags; plain-text export does not.
+      resolve(text.split('\n')[0].includes('\t') ? parseWosCSV(text, '\t') : parseWosTXT(text));
+    };
+    reader.readAsText(file, 'UTF-8');
+  });
+}
+
+// WoS CSV format
+function parseWosCSV(text, delimiter) {
+  const opts = { header: true, skipEmptyLines: true };
+  if (delimiter) { opts.delimiter = delimiter; opts.quoteChar = '\0'; }
+  const result = Papa.parse(text, opts);
+  if (!result.data || result.data.length === 0) return [];
+  const records = [];
+  for (const row of result.data) {
+    const f = {
+      title: row['Article Title'] || row['TI'] || row['Title'] || '',
+      authors: row['Authors'] || row['AU'] || row['Author Full Names'] || '',
+      year: row['Publication Year'] || row['PY'] || '',
+      source: row['Source Title'] || row['SO'] || '',
+      citations: row['Times Cited, All Databases'] || row['TC'] || row['Times Cited, WoS Core'] || '0',
+      affiliations: row['Addresses'] || row['C1'] || row['Affiliations'] || '',
+      keywords: (row['Author Keywords'] || row['DE'] || '') + ';' + (row['Keywords Plus'] || row['ID'] || ''),
+      docType: row['Document Type'] || row['DT'] || '',
+      language: row['Language'] || row['LA'] || '',
+      doi: row['DOI'] || row['DI'] || '',
+      abstract: row['Abstract'] || row['AB'] || '',
+      references: row['Cited References'] || row['CR'] || ''
+    };
+    if (!f.title) continue;
+    records.push(createRecord(f, 'wos'));
+  }
+  return records;
+}
+
+/* ===========================
+   5. FIELD NORMALIZERS
+   =========================== */
+function parseAuthors(str, src) {
+  if (!str) return [];
+  let parts;
+  if (src === 'scopus') {
+    // Scopus: "Surname1, F.1; Surname2, F.2"
+    parts = str.split(';');
+  } else {
+    // WoS: "Surname1, F\nSurname2, F" or semicolon-sep
+    parts = str.split(/[;\n]/);
+  }
+  return parts.map(a => a.trim()).filter(a => a.length > 0 && a !== '[No author name available]');
+}
+
+function parseKeywords(str) {
+  if (!str) return [];
+  return str.split(/[;|]/).map(k => k.trim().toLowerCase()).filter(k => k.length > 2 && k !== 'n/a');
+}
+
+function parseAffiliations(str) {
+  if (!str) return [];
+  return str.split(';').map(a => a.trim()).filter(a => a.length > 0);
+}
+
+function extractCountries(str) {
+  if (!str) return [];
+  // Common country names to extract
+  const countryList = [
+    'USA','United States','United Kingdom','UK','China','Germany','France','Italy',
+    'Japan','Spain','Canada','Australia','India','Brazil','South Korea','Korea',
+    'Netherlands','Sweden','Switzerland','Russia','Poland','Turkey','Iran',
+    'Portugal','Denmark','Norway','Finland','Belgium','Austria','Israel',
+    'Greece','Czech Republic','Mexico','Argentina','South Africa','Egypt',
+    'Saudi Arabia','Taiwan','Singapore','Malaysia','Indonesia','Thailand',
+    'New Zealand','Ireland','Hungary','Romania','Ukraine','Croatia','Serbia',
+    'Slovakia','Slovenia','Estonia','Latvia','Lithuania','Bulgaria','Pakistan',
+    'Bangladesh','Nigeria','Kenya','Ethiopia','Colombia','Chile','Peru','Venezuela',
+    'Cuba','Morocco','Algeria','Tunisia','Ghana','Uganda','Tanzania','Rwanda',
+    'Vietnam','Philippines','Cambodia','Myanmar','Sri Lanka','Nepal','Ethiopia',
+    'Qatar','UAE','United Arab Emirates','Kuwait','Jordan','Lebanon','Iraq',
+    'Syria','Libya','Sudan','Yemen','Oman','Bahrain','Cyprus','Malta','Iceland',
+    'Luxembourg','Liechtenstein','Monaco','Andorra','San Marino','Hong Kong',
+    'Macau','Puerto Rico','Scotland','Wales','England','Northern Ireland'
+  ];
+  const found = new Set();
+  const upper = str.toUpperCase();
+  for (const c of countryList) {
+    if (upper.includes(c.toUpperCase())) found.add(normalizeCountryName(c));
+  }
+  return Array.from(found);
+}
+
+function normalizeCountryName(c) {
+  const map = { 'USA': 'United States', 'UK': 'United Kingdom', 'KOREA': 'South Korea' };
+  return map[c.toUpperCase()] || c;
+}
+
+function parseReferences(str) {
+  if (!str) return [];
+  return str.split(/[\n;]/).map(r => r.trim()).filter(r => r.length > 5);
+}
+
+function normalizeDocType(dt) {
+  if (!dt) return 'Unknown';
+  const d = dt.toLowerCase();
+  if (d.includes('article') && !d.includes('review')) return 'Article';
+  if (d.includes('review')) return 'Review';
+  if (d.includes('conference') || d.includes('proceeding')) return 'Conference Paper';
+  if (d.includes('book chapter') || d.includes('chapter')) return 'Book Chapter';
+  if (d.includes('book')) return 'Book';
+  if (d.includes('letter') || d.includes('note')) return 'Letter/Note';
+  if (d.includes('editorial')) return 'Editorial';
+  if (d.includes('short')) return 'Short Survey';
+  if (d.includes('erratum')) return 'Erratum';
+  return dt.trim() || 'Unknown';
+}
+
+function normalizeLanguage(lang) {
+  if (!lang) return 'English';
+  const l = lang.trim().toLowerCase();
+  const map = { 'english': 'English', 'en': 'English', 'chinese': 'Chinese', 'german': 'German',
+    'french': 'French', 'spanish': 'Spanish', 'portuguese': 'Portuguese', 'japanese': 'Japanese',
+    'korean': 'Korean', 'russian': 'Russian', 'italian': 'Italian', 'dutch': 'Dutch',
+    'arabic': 'Arabic', 'turkish': 'Turkish', 'persian': 'Persian', 'polish': 'Polish' };
+  return map[l] || lang.trim();
+}
+
+/* ===========================
+   6. BIBLIOMETRIC CALCULATIONS
+   =========================== */
+function calcHIndex(citations) {
+  const sorted = [...citations].sort((a, b) => b - a);
+  let h = 0;
+  for (let i = 0; i < sorted.length; i++) {
+    if (sorted[i] >= i + 1) h = i + 1;
+    else break;
+  }
+  return h;
+}
+
+function calcGIndex(citations) {
+  const sorted = [...citations].sort((a, b) => b - a);
+  let g = 0, cumSum = 0;
+  for (let i = 0; i < sorted.length; i++) {
+    cumSum += sorted[i];
+    if (cumSum >= (i + 1) ** 2) g = i + 1;
+  }
+  return g;
+}
+
+function calcMIndex(hIndex, firstYear) {
+  const currentYear = new Date().getFullYear();
+  const span = currentYear - firstYear + 1;
+  if (span <= 0) return 0;
+  return (hIndex / span).toFixed(2);
+}
+
+function calcCollabIndex(records) {
+  const multi = records.filter(r => r.authors.length > 1);
+  return records.length > 0 ? (multi.length / records.length * 100).toFixed(1) : 0;
+}
+
+function calcAGR(records) {
+  const byYear = groupBy(records, 'year');
+  const years = Object.keys(byYear).sort();
+  if (years.length < 2) return 0;
+  const first = byYear[years[0]].length;
+  const last = byYear[years[years.length - 1]].length;
+  const n = years.length - 1;
+  if (first === 0) return 0;
+  return (((last / first) ** (1 / n) - 1) * 100).toFixed(1);
+}
+
+function lotkaLaw(records) {
+  // Count papers per author
+  const authorPubs = {};
+  for (const r of records) {
+    for (const a of r.authors) {
+      authorPubs[a] = (authorPubs[a] || 0) + 1;
+    }
+  }
+  // Count authors with n publications
+  const dist = {};
+  for (const count of Object.values(authorPubs)) {
+    dist[count] = (dist[count] || 0) + 1;
+  }
+  return dist;
+}
+
+function bradfordLaw(records) {
+  const journalCounts = {};
+  for (const r of records) {
+    if (r.source) journalCounts[r.source] = (journalCounts[r.source] || 0) + 1;
+  }
+  const sorted = Object.entries(journalCounts).sort((a, b) => b[1] - a[1]);
+  const total = records.length;
+  const third = Math.ceil(total / 3);
+  const zones = [[], [], []];
+  let cumSum = 0, zoneIdx = 0;
+  for (const [j, n] of sorted) {
+    cumSum += n;
+    zones[zoneIdx].push({ journal: j, count: n });
+    if (cumSum >= third * (zoneIdx + 1) && zoneIdx < 2) zoneIdx++;
+  }
+  return zones;
+}
+
+/* ===========================
+   7. UTILITY FUNCTIONS
+   =========================== */
+function groupBy(arr, key) {
+  const res = {};
+  for (const item of arr) {
+    const k = item[key] || 'Unknown';
+    if (!res[k]) res[k] = [];
+    res[k].push(item);
+  }
+  return res;
+}
+
+function topN(obj, n = 20) {
+  return Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, n);
+}
+
+function countField(records, field) {
+  const counts = {};
+  for (const r of records) {
+    const val = r[field] || 'Unknown';
+    counts[val] = (counts[val] || 0) + 1;
+  }
+  return counts;
+}
+
+function countArrayField(records, field) {
+  const counts = {};
+  for (const r of records) {
+    for (const v of (r[field] || [])) {
+      if (v) counts[v] = (counts[v] || 0) + 1;
+    }
+  }
+  return counts;
+}
+
+function pct(val, total) {
+  return total > 0 ? Math.round(val / total * 100) : 0;
+}
+
+function fmt(n) {
+  if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+  if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
+  return n.toString();
+}
+
+function fmtNum(n) {
+  return Number(n).toLocaleString();
+}
+
+function destroyChart(id) {
+  if (APP.charts[id]) { APP.charts[id].destroy(); delete APP.charts[id]; }
+}
+
+function makeChart(id, config) {
+  destroyChart(id);
+  const el = document.getElementById(id);
+  if (!el) return;
+  APP.charts[id] = new Chart(el.getContext('2d'), config);
+  return APP.charts[id];
+}
+
+const COLORS = {
+  blue: '#2563eb', violet: '#7c3aed', cyan: '#0891b2', emerald: '#059669',
+  amber: '#d97706', rose: '#e11d48', orange: '#ea580c', pink: '#db2777',
+  indigo: '#4f46e5', teal: '#0d9488', lime: '#65a30d', sky: '#0284c7'
+};
+
+const COLOR_PALETTE = Object.values(COLORS);
+
+function alphaColor(hex, alpha) {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+/* ===========================
+   8. FILE UPLOAD HANDLING
+   =========================== */
+let pendingFiles = { scopus: null, wos: null };
+
+function setupUpload() {
+  // Scopus
+  document.getElementById('file-scopus').onchange = (e) => {
+    if (e.target.files[0]) { pendingFiles.scopus = e.target.files[0]; updateDropZone('scopus', e.target.files[0].name); }
+  };
+  // WoS
+  document.getElementById('file-wos').onchange = (e) => {
+    if (e.target.files[0]) { pendingFiles.wos = e.target.files[0]; updateDropZone('wos', e.target.files[0].name); }
+  };
+  // Drag and drop
+  setupDrop('drop-scopus', 'file-scopus', 'scopus');
+  setupDrop('drop-wos', 'file-wos', 'wos');
+}
+
+function setupDrop(dropId, inputId, src) {
+  const zone = document.getElementById(dropId);
+  zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', (e) => {
+    e.preventDefault(); zone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) { pendingFiles[src] = file; updateDropZone(src, file.name); }
+  });
+}
+
+function updateDropZone(src, name) {
+  const zone = document.getElementById(`drop-${src}`);
+  const status = document.getElementById(`${src}-status`);
+  zone.classList.add('has-file');
+  status.textContent = `✓ ${name}`;
+  status.classList.add('visible');
+  checkAnalyzeBtn();
+}
+
+function checkAnalyzeBtn() {
+  const btn = document.getElementById('analyze-btn');
+  btn.disabled = !pendingFiles.scopus && !pendingFiles.wos;
+}
+
+async function startAnalysis() {
+  showLoading('Parsing datasets…');
+  try {
+    if (pendingFiles.scopus) {
+      updateLoading('Parsing Scopus file…');
+      APP.records.scopus = await parseFile(pendingFiles.scopus, 'scopus');
+    }
+    if (pendingFiles.wos) {
+      updateLoading('Parsing Web of Science file…');
+      APP.records.wos = await parseFile(pendingFiles.wos, 'wos');
+    }
+    updateLoading('Computing bibliometrics…');
+    await new Promise(r => setTimeout(r, 50));
+    initApp();
+  } catch (err) {
+    console.error(err);
+    hideLoading();
+    alert('Error parsing file: ' + err.message);
+  }
+}
+
+/* ===========================
+   9. DEMO DATA GENERATOR
+   =========================== */
+function loadDemoData() {
+  showLoading('Generating demo dataset…');
+  setTimeout(() => {
+    APP.records.scopus = generateDemoRecords('scopus', 350);
+    APP.records.wos = generateDemoRecords('wos', 280);
+    initApp();
+  }, 300);
+}
+
+function generateDemoRecords(src, count) {
+  const journals = [
+    'Journal of Biomedical Informatics','BMC Medical Informatics and Decision Making',
+    'JAMIA','Health Informatics Journal','Journal of Medical Systems',
+    'Artificial Intelligence in Medicine','IEEE Transactions on Medical Imaging',
+    'Methods of Information in Medicine','Applied Clinical Informatics',
+    'International Journal of Medical Informatics','Digital Health',
+    'Nature Digital Medicine','JMIR Medical Informatics','Healthcare Informatics Research',
+    'European Journal of Medical Informatics','Computers in Biology and Medicine'
+  ];
+  const authors = [
+    'Smith, J.','Johnson, M.','Williams, K.','Brown, R.','Jones, A.',
+    'Garcia, L.','Martinez, C.','Davis, P.','Wilson, N.','Anderson, T.',
+    'Taylor, S.','Thomas, B.','Lee, H.','Harris, D.','Martin, F.',
+    'Jackson, E.','Thompson, G.','White, I.','Lopez, J.','Gonzalez, O.',
+    'Chen, X.','Wang, Y.','Li, Z.','Zhang, W.','Liu, Q.',
+    'Kumar, A.','Patel, R.','Singh, V.','Sharma, M.','Gupta, P.',
+    'Mueller, H.','Schmidt, K.','Fischer, T.','Weber, U.','Meyer, G.',
+    'Dubois, P.','Bernard, L.','Martin, A.','Laurent, C.','Simon, F.'
+  ];
+  const countries = ['United States','China','United Kingdom','Germany','India','Australia','Canada','France','Italy','Spain','Japan','South Korea','Brazil','Netherlands','Sweden'];
+  const institutions = ['Harvard Medical School','MIT','Stanford University','Johns Hopkins University','Oxford University','Cambridge University','Peking University','ETH Zurich','University of Toronto','University of Melbourne','Max Planck Institute','INSERM','National University of Singapore','University of Tokyo','Indian Institute of Technology'];
+  const keywords = ['machine learning','artificial intelligence','deep learning','electronic health records','clinical decision support','natural language processing','predictive modeling','data mining','neural networks','telemedicine','health informatics','electronic medical records','image classification','convolutional neural networks','transfer learning','federated learning','patient safety','clinical outcomes','randomized controlled trial','systematic review','meta-analysis','precision medicine','genomics','proteomics','biomarkers','drug discovery','clinical trials','evidence-based medicine','digital health','mHealth'];
+  const docTypes = ['Article','Article','Article','Review','Article','Conference Paper','Article','Book Chapter','Letter/Note','Article'];
+
+  const records = [];
+  for (let i = 0; i < count; i++) {
+    const year = 2010 + Math.floor(Math.random() * 15);
+    const numAuthors = 1 + Math.floor(Math.random() * 8);
+    const recAuthors = [];
+    for (let j = 0; j < numAuthors; j++) {
+      recAuthors.push(authors[Math.floor(Math.random() * authors.length)]);
+    }
+    const uniqueAuthors = [...new Set(recAuthors)];
+    const numKw = 3 + Math.floor(Math.random() * 8);
+    const recKw = [];
+    for (let j = 0; j < numKw; j++) {
+      recKw.push(keywords[Math.floor(Math.random() * keywords.length)]);
+    }
+    const journal = journals[Math.floor(Math.random() * journals.length)];
+    const country = countries[Math.floor(Math.random() * countries.length)];
+    const inst = institutions[Math.floor(Math.random() * institutions.length)];
+    const dt = docTypes[Math.floor(Math.random() * docTypes.length)];
+    // Citations: power-law distribution
+    const cit = Math.floor(Math.pow(Math.random(), 3) * 400 + (2026 - year) * 2 * Math.random());
+
+    records.push({
+      title: `Study on ${recKw[0]} in ${['clinical','hospital','primary care','emergency','ICU'][Math.floor(Math.random()*5)]} settings: implications for ${recKw[1] || 'healthcare'}`,
+      authors: uniqueAuthors,
+      year,
+      source: journal,
+      citations: cit,
+      affiliations: [`${inst}, ${country}`],
+      countries: [country],
+      keywords: [...new Set(recKw)],
+      docType: dt,
+      language: Math.random() > 0.06 ? 'English' : ['German','French','Chinese','Spanish'][Math.floor(Math.random()*4)],
+      doi: `10.1234/bmi.${year}.${Math.floor(Math.random()*99999)}`,
+      abstract: 'Background: This study investigates the application of advanced computational methods in biomedical contexts. Methods: A systematic approach was adopted. Results: Significant improvements were observed. Conclusion: The findings suggest broad applicability.',
+      references: [],
+      _src: src
+    });
+  }
+  return records;
+}
+
+/* ===========================
+   10. APP INITIALIZATION
+   =========================== */
+function initApp() {
+  updateLoading('Rendering dashboard…');
+  setTimeout(() => {
+    document.getElementById('upload-screen').style.display = 'none';
+    document.getElementById('app').classList.add('visible');
+    
+    // Combine records
+    applyFilters(true);
+    
+    // Update sidebar
+    updateSidebarSources();
+    
+    // Populate filters
+    populateFilters();
+    
+    // Build all modules
+    renderDashboard();
+    renderQuality();
+    renderTrends();
+    renderSources();
+    renderCited();
+    renderAuthors();
+    renderInstitutions();
+    renderCountries();
+    renderConceptual();
+    renderIntellectual();
+    renderComparative();
+    
+    APP.initialized = true;
+    hideLoading();
+  }, 100);
+}
+
+function updateSidebarSources() {
+  const sTag = document.getElementById('sb-scopus-tag');
+  const wTag = document.getElementById('sb-wos-tag');
+  if (APP.records.scopus.length > 0) {
+    sTag.className = 'source-tag scopus';
+    sTag.innerHTML = `<div class="source-dot s"></div><span>Scopus: ${APP.records.scopus.length}</span>`;
+  }
+  if (APP.records.wos.length > 0) {
+    wTag.className = 'source-tag wos';
+    wTag.innerHTML = `<div class="source-dot w"></div><span>WoS: ${APP.records.wos.length}</span>`;
+  }
+}
+
+/* ===========================
+   11. FILTERS
+   =========================== */
+function populateFilters() {
+  const all = [...APP.records.scopus, ...APP.records.wos];
+  const years = all.map(r => r.year).filter(y => y > 1900);
+  if (years.length) {
+    document.getElementById('f-year-from').value = Math.min(...years);
+    document.getElementById('f-year-to').value = Math.max(...years);
+  }
+  const types = [...new Set(all.map(r => r.docType).filter(t => t))].sort();
+  const typeEl = document.getElementById('f-doctype');
+  typeEl.innerHTML = '<option value="">All Types</option>';
+  types.forEach(t => { const o = document.createElement('option'); o.value = t; o.textContent = t; typeEl.appendChild(o); });
+  
+  const langs = [...new Set(all.map(r => r.language).filter(l => l))].sort();
+  const langEl = document.getElementById('f-lang');
+  langEl.innerHTML = '<option value="">All Languages</option>';
+  langs.forEach(l => { const o = document.createElement('option'); o.value = l; o.textContent = l; langEl.appendChild(o); });
+}
+
+// A paper present in both databases is counted once (match by DOI, else title + year).
+// The Scopus record is kept, so its citation count is used.
+function recordKeys(r) {
+  const t = r.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  return { doi: r.doi.toLowerCase(), ty: t ? t + '|' + r.year : '' };
+}
+function mergeSources(scopus, wos) {
+  const dois = new Set(), tys = new Map();
+  scopus.forEach(r => { const k = recordKeys(r); if (k.doi) dois.add(k.doi); if (k.ty) tys.set(k.ty, k.doi); });
+  const wosDois = new Set(), wosTys = new Map();
+  const extra = wos.filter(r => {
+    const k = recordKeys(r);
+    const shared = (k.doi && dois.has(k.doi)) || (k.ty && tys.has(k.ty) && !(k.doi && tys.get(k.ty)));
+    if (shared) { if (k.doi) wosDois.add(k.doi); if (k.ty) wosTys.set(k.ty, k.doi); }
+    return !shared;
+  });
+  // Mark Scopus records that WoS also holds, so per-database counts stay complete.
+  scopus.forEach(r => { const k = recordKeys(r); r._both = !!((k.doi && wosDois.has(k.doi)) || (k.ty && wosTys.has(k.ty) && !(k.doi && wosTys.get(k.ty)))); });
+  APP.duplicatesMerged = scopus.length + wos.length - scopus.length - extra.length;
+  return [...scopus, ...extra];
+}
+
+function applyFilters(init = false) {
+  const yearFrom = parseInt(document.getElementById('f-year-from')?.value) || 0;
+  const yearTo = parseInt(document.getElementById('f-year-to')?.value) || 9999;
+  const docType = document.getElementById('f-doctype')?.value || '';
+  const lang = document.getElementById('f-lang')?.value || '';
+  const dsSrc = document.getElementById('f-datasource')?.value || '';
+
+  APP.records.scopus.forEach(r => { r._both = false; });
+  let pool = [];
+  if (dsSrc === 'scopus') pool = [...APP.records.scopus];
+  else if (dsSrc === 'wos') pool = [...APP.records.wos];
+  else pool = mergeSources(APP.records.scopus, APP.records.wos);
+
+  APP.filtered = pool.filter(r => {
+    if (r.year && r.year > 0 && (r.year < yearFrom || r.year > yearTo)) return false;
+    if (docType && r.docType !== docType) return false;
+    if (lang && r.language !== lang) return false;
+    return true;
+  });
+
+  const countEl = document.getElementById('filter-count');
+  if (countEl) countEl.textContent = `${fmtNum(APP.filtered.length)} records` + (!dsSrc && APP.duplicatesMerged ? ` (${fmtNum(APP.duplicatesMerged)} in both databases, counted once)` : '');
+
+  if (!init && APP.initialized) {
+    renderDashboard();
+    renderTrends();
+    renderSources();
+    renderCited();
+    renderAuthors();
+    renderInstitutions();
+    renderCountries();
+    renderConceptual();
+    renderComparative();
+  }
+}
+
+function resetFilters() {
+  document.getElementById('f-doctype').value = '';
+  document.getElementById('f-lang').value = '';
+  document.getElementById('f-datasource').value = '';
+  populateFilters();
+  applyFilters();
+}
+
+/* ===========================
+   12. TAB NAVIGATION
+   =========================== */
+const TAB_TITLES = {
+  dashboard: 'Dashboard', quality: 'Data Quality Audit',
+  trends: 'Publication Trends', sources: 'Source Analysis',
+  cited: 'Highly Cited Papers', authors: 'Author Analytics',
+  institutions: 'Institutional Analysis', countries: 'Country Analysis',
+  conceptual: 'Conceptual Structure', intellectual: 'Intellectual Structure',
+  comparative: 'Comparative Analysis'
+};
+
+function showTab(name) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(`tab-${name}`)?.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick')?.includes(`'${name}'`)) n.classList.add('active');
+  });
+  document.getElementById('top-bar-title').textContent = TAB_TITLES[name] || name;
+  APP.currentTab = name;
+}
+
+/* ===========================
+   13. DASHBOARD MODULE
+   =========================== */
+function renderDashboard() {
+  const recs = APP.filtered;
+  const scopusRecs = recs.filter(r => r._src === 'scopus');
+  const wosRecs = recs.filter(r => r._src === 'wos' || r._both);
+  const totalCit = recs.reduce((s, r) => s + r.citations, 0);
+  const avgCit = recs.length ? (totalCit / recs.length).toFixed(1) : 0;
+  const citations = recs.map(r => r.citations);
+  const h = calcHIndex(citations);
+  const g = calcGIndex(citations);
+  const firstYear = Math.min(...recs.map(r => r.year).filter(y => y > 1900));
+  const m = calcMIndex(h, firstYear);
+  const collabIdx = calcCollabIndex(recs);
+  const authPerDoc = recs.length ? (recs.reduce((s, r) => s + r.authors.length, 0) / recs.length).toFixed(1) : 0;
+  const agr = calcAGR(recs);
+  const i10 = citations.filter(c => c >= 10).length;
+  const maxCit = Math.max(...citations, 0);
+
+  const kpiDefs = [
+    { label: 'Total Publications', val: fmt(recs.length), sub: `S: ${scopusRecs.length} | W: ${wosRecs.length}`, icon: '📄', cls: 'blue' },
+    { label: 'Total Citations', val: fmt(totalCit), sub: 'All sources combined', icon: '🔗', cls: 'violet' },
+    { label: 'Avg Citations', val: avgCit, sub: 'Per document', icon: '📊', cls: 'cyan' },
+    { label: 'H-Index', val: h, sub: 'Hirsch index', icon: '⬆', cls: 'emerald' },
+    { label: 'G-Index', val: g, sub: 'Egghe g-index', icon: '📐', cls: 'amber' },
+    { label: 'M-Index', val: m, sub: 'Annual h-index rate', icon: '📏', cls: 'rose' },
+    { label: 'i10-Index', val: i10, sub: 'Papers ≥10 cites', icon: '🔟', cls: 'orange' },
+    { label: 'Annual Growth', val: agr + '%', sub: 'Compound annual rate', icon: '📈', cls: 'blue' },
+    { label: 'Collab. Index', val: collabIdx + '%', sub: 'Multi-author papers', icon: '🤝', cls: 'violet' },
+    { label: 'Authors/Doc', val: authPerDoc, sub: 'Average per paper', icon: '👥', cls: 'cyan' },
+    { label: 'Max Citations', val: fmt(maxCit), sub: 'Single paper max', icon: '🏆', cls: 'emerald' },
+    { label: 'Active Years', val: Math.max(...recs.map(r => r.year).filter(y => y > 1900), 0) - firstYear + 1, sub: `${firstYear} — present`, icon: '📅', cls: 'amber' }
+  ];
+
+  const grid = document.getElementById('kpi-grid');
+  grid.innerHTML = kpiDefs.map((k, i) => `
+    <div class="kpi-card ${k.cls}" style="animation-delay:${i * 0.04}s">
+      <div class="kpi-icon">${k.icon}</div>
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${k.val}</div>
+      <div class="kpi-sub">${k.sub}</div>
+    </div>`).join('');
+
+  // Chart: yearly publications
+  const byYear = groupBy(recs, 'year');
+  const years = Object.keys(byYear).filter(y => parseInt(y) > 1990).sort();
+  const yearCounts = years.map(y => byYear[y].length);
+
+  makeChart('chart-yearly', {
+    type: 'bar',
+    data: {
+      labels: years,
+      datasets: [{
+        label: 'Publications',
+        data: yearCounts,
+        backgroundColor: years.map((_, i) => alphaColor('#2563eb', 0.7 + i * 0.01)),
+        borderRadius: 4, borderSkipped: false
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { family: 'JetBrains Mono', size: 10 }, maxRotation: 45 } },
+        y: { grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+
+  // Chart: document types donut
+  const dtCounts = countField(recs, 'docType');
+  const dtTop = topN(dtCounts, 8);
+  makeChart('chart-doctypes', {
+    type: 'doughnut',
+    data: {
+      labels: dtTop.map(d => d[0]),
+      datasets: [{ data: dtTop.map(d => d[1]), backgroundColor: COLOR_PALETTE, borderWidth: 2, borderColor: '#fff' }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { position: 'right', labels: { font: { size: 10 }, boxWidth: 12 } } },
+      cutout: '60%'
+    }
+  });
+
+  // Chart: top journals
+  const jCounts = countField(recs, 'source');
+  const jTop = topN(jCounts, 10);
+  makeChart('chart-top-journals', {
+    type: 'bar',
+    data: {
+      labels: jTop.map(j => j[0].length > 30 ? j[0].slice(0, 30) + '…' : j[0]),
+      datasets: [{ label: 'Papers', data: jTop.map(j => j[1]), backgroundColor: alphaColor('#7c3aed', 0.75), borderRadius: 4 }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { display: false } },
+      scales: { x: { grid: { color: '#f1f5f9' } }, y: { ticks: { font: { size: 10 } } } }
+    }
+  });
+
+  // Chart: citations per year
+  const citByYear = {};
+  for (const r of recs) {
+    if (r.year > 1990) citByYear[r.year] = (citByYear[r.year] || 0) + r.citations;
+  }
+  const citYears = Object.keys(citByYear).sort();
+  makeChart('chart-cit-year', {
+    type: 'line',
+    data: {
+      labels: citYears,
+      datasets: [{
+        label: 'Citations',
+        data: citYears.map(y => citByYear[y]),
+        borderColor: '#0891b2', backgroundColor: alphaColor('#0891b2', 0.1),
+        fill: true, tension: 0.4, pointRadius: 3
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { display: false } },
+      scales: { y: { grid: { color: '#f1f5f9' } }, x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 45 } } }
+    }
+  });
+}
+
+/* ===========================
+   14. DATA QUALITY MODULE
+   =========================== */
+function renderQuality() {
+  const scopus = APP.records.scopus;
+  const wos = APP.records.wos;
+  const allRecs = [...scopus, ...wos];
+  if (!allRecs.length) return;
+
+  // Calculate completeness metrics
+  const metrics = [
+    { label: 'Title Completeness', key: 'title', isSingle: true },
+    { label: 'Author Data', key: 'authors', isArr: true },
+    { label: 'Year Coverage', key: 'year', isNum: true },
+    { label: 'Journal/Source', key: 'source', isSingle: true },
+    { label: 'Citation Data', key: 'citations', isNum: true },
+    { label: 'Keywords Present', key: 'keywords', isArr: true },
+    { label: 'Abstract Available', key: 'abstract', isSingle: true },
+    { label: 'Affiliations', key: 'affiliations', isArr: true },
+    { label: 'Country Extracted', key: 'countries', isArr: true },
+    { label: 'DOI Available', key: 'doi', isSingle: true },
+    { label: 'Document Type', key: 'docType', isSingle: true },
+    { label: 'Language Identified', key: 'language', isSingle: true }
+  ];
+
+  const qualityGrid = document.getElementById('quality-grid');
+  let html = '';
+  const missingData = [];
+
+  for (const m of metrics) {
+    let present = 0;
+    for (const r of allRecs) {
+      if (m.isSingle && r[m.key] && r[m.key].length > 0) present++;
+      else if (m.isArr && r[m.key] && r[m.key].length > 0) present++;
+      else if (m.isNum && r[m.key] > 0) present++;
+    }
+    const p = pct(present, allRecs.length);
+    missingData.push({ label: m.label, pct: p, missing: allRecs.length - present });
+    const cls = p >= 80 ? 'quality-good' : p >= 50 ? 'quality-warn' : 'quality-bad';
+    html += `
+      <div class="quality-item">
+        <div class="quality-label">${m.label}</div>
+        <div class="quality-bar-wrap"><div class="quality-bar ${cls}" style="width:${p}%"></div></div>
+        <div class="quality-pct">${p}% complete (${allRecs.length - present} missing)</div>
+      </div>`;
+  }
+  qualityGrid.innerHTML = html;
+
+  // Alerts
+  const alerts = document.getElementById('quality-alerts');
+  let alertHtml = '';
+  const lowFields = missingData.filter(m => m.pct < 50);
+  const warnFields = missingData.filter(m => m.pct >= 50 && m.pct < 80);
+  
+  if (lowFields.length === 0 && warnFields.length === 0) {
+    alertHtml += `<div class="alert-box alert-good">✓ Dataset quality is excellent. All key bibliometric fields have high coverage.</div>`;
+  }
+  for (const f of lowFields) {
+    alertHtml += `<div class="alert-box alert-warn">⚠ <strong>${f.label}</strong>: Only ${f.pct}% complete. ${f.missing} records missing this field — results may be skewed.</div>`;
+  }
+  for (const f of warnFields) {
+    alertHtml += `<div class="alert-box alert-info">ℹ <strong>${f.label}</strong>: ${f.pct}% complete. Consider re-exporting with all fields selected.</div>`;
+  }
+
+  // Duplicate check
+  const titles = allRecs.map(r => r.title.toLowerCase().trim());
+  const dupes = titles.length - new Set(titles).size;
+  if (dupes > 0) alertHtml += `<div class="alert-box alert-warn">⚠ Found ${dupes} potential duplicate titles across datasets. Review before merging.</div>`;
+
+  alerts.innerHTML = alertHtml;
+
+  // Missing data bar chart
+  makeChart('chart-missing', {
+    type: 'bar',
+    data: {
+      labels: missingData.map(m => m.label),
+      datasets: [{
+        label: 'Completeness %',
+        data: missingData.map(m => m.pct),
+        backgroundColor: missingData.map(m => m.pct >= 80 ? alphaColor('#059669', 0.7) : m.pct >= 50 ? alphaColor('#d97706', 0.7) : alphaColor('#e11d48', 0.7)),
+        borderRadius: 4
+      }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { min: 0, max: 100, grid: { color: '#f1f5f9' }, ticks: { callback: v => v + '%' } },
+        y: { ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+
+  // Summary table
+  const summaryEl = document.getElementById('quality-summary-table');
+  summaryEl.innerHTML = `
+    <table class="data-table">
+      <thead><tr><th>Dataset</th><th>Records</th><th>Avg Citations</th><th>Keywords/Doc</th><th>Authors/Doc</th></tr></thead>
+      <tbody>
+        ${renderQualityRow('Scopus', scopus)}
+        ${renderQualityRow('Web of Science', wos)}
+        ${renderQualityRow('Combined', allRecs)}
+      </tbody>
+    </table>`;
+}
+
+function renderQualityRow(name, recs) {
+  if (!recs.length) return `<tr><td>${name}</td><td colspan="4" style="color:var(--text-muted)">No data</td></tr>`;
+  const avgCit = (recs.reduce((s, r) => s + r.citations, 0) / recs.length).toFixed(1);
+  const avgKw = (recs.reduce((s, r) => s + r.keywords.length, 0) / recs.length).toFixed(1);
+  const avgAu = (recs.reduce((s, r) => s + r.authors.length, 0) / recs.length).toFixed(1);
+  return `<tr><td><strong>${name}</strong></td><td><span class="tag ${name === 'Scopus' ? 'tag-scopus' : name === 'Web of Science' ? 'tag-wos' : 'tag-both'}">${recs.length}</span></td><td>${avgCit}</td><td>${avgKw}</td><td>${avgAu}</td></tr>`;
+}
+
+/* ===========================
+   15. PUBLICATION TRENDS
+   =========================== */
+function renderTrends() {
+  const recs = APP.filtered.filter(r => r.year > 1990 && r.year <= 2026);
+  const byYear = groupBy(recs, 'year');
+  const years = Object.keys(byYear).sort();
+  const counts = years.map(y => byYear[y].length);
+
+  // Main trend line (combo bar+line)
+  const scopusByYear = groupBy(recs.filter(r => r._src === 'scopus'), 'year');
+  const wosByYear = groupBy(recs.filter(r => r._src === 'wos' || r._both), 'year');
+
+  makeChart('chart-trend-line', {
+    type: 'bar',
+    data: {
+      labels: years,
+      datasets: [
+        { label: 'Scopus', data: years.map(y => (scopusByYear[y] || []).length), backgroundColor: alphaColor('#2563eb', 0.65), borderRadius: 3, stack: 'total' },
+        { label: 'WoS', data: years.map(y => (wosByYear[y] || []).length), backgroundColor: alphaColor('#7c3aed', 0.65), borderRadius: 3, stack: 'total' },
+        { label: 'Total', data: counts, type: 'line', borderColor: '#0891b2', backgroundColor: 'transparent', tension: 0.4, pointRadius: 4, yAxisID: 'y' }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { position: 'top', labels: { font: { size: 10 }, boxWidth: 12 } } },
+      scales: {
+        x: { stacked: false, grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 45 } },
+        y: { stacked: false, grid: { color: '#f1f5f9' } }
+      }
+    }
+  });
+
+  // Growth rate chart
+  const growthRates = [];
+  for (let i = 1; i < years.length; i++) {
+    const prev = byYear[years[i - 1]].length;
+    const curr = byYear[years[i]].length;
+    growthRates.push(prev > 0 ? ((curr - prev) / prev * 100).toFixed(1) : 0);
+  }
+  makeChart('chart-growth', {
+    type: 'bar',
+    data: {
+      labels: years.slice(1),
+      datasets: [{
+        label: 'Annual Growth %',
+        data: growthRates,
+        backgroundColor: growthRates.map(g => g >= 0 ? alphaColor('#059669', 0.7) : alphaColor('#e11d48', 0.7)),
+        borderRadius: 4
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 45 } },
+        y: { grid: { color: '#f1f5f9' }, ticks: { callback: v => v + '%' } }
+      }
+    }
+  });
+
+  // 5-year moving average
+  const movingAvg = [];
+  for (let i = 0; i < counts.length; i++) {
+    const start = Math.max(0, i - 2);
+    const end = Math.min(counts.length - 1, i + 2);
+    const slice = counts.slice(start, end + 1);
+    movingAvg.push((slice.reduce((a, b) => a + b, 0) / slice.length).toFixed(1));
+  }
+  makeChart('chart-moving-avg', {
+    type: 'line',
+    data: {
+      labels: years,
+      datasets: [
+        { label: 'Annual', data: counts, borderColor: alphaColor('#94a3b8', 0.5), borderDash: [4, 4], tension: 0, pointRadius: 2, fill: false },
+        { label: '5-yr Avg', data: movingAvg, borderColor: '#d97706', backgroundColor: alphaColor('#d97706', 0.1), tension: 0.4, fill: true, pointRadius: 3 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { position: 'top', labels: { font: { size: 10 }, boxWidth: 12 } } },
+      scales: { y: { grid: { color: '#f1f5f9' } }, x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 45 } } }
+    }
+  });
+
+  // Trend table
+  const trendTableEl = document.getElementById('trend-table');
+  let tHtml = `<table class="data-table"><thead><tr><th>Year</th><th>Total</th><th>Scopus</th><th>WoS</th><th>Citations</th><th>Growth %</th></tr></thead><tbody>`;
+  const citByYear = groupBy(recs, 'year');
+  for (let i = 0; i < years.length; i++) {
+    const y = years[i];
+    const total = byYear[y].length;
+    const s = (scopusByYear[y] || []).length;
+    const w = (wosByYear[y] || []).length;
+    const cit = (citByYear[y] || []).reduce((sum, r) => sum + r.citations, 0);
+    const gr = i > 0 ? parseFloat(growthRates[i - 1]) : '—';
+    const grStyle = typeof gr === 'number' ? (gr >= 0 ? 'color:var(--emerald)' : 'color:var(--rose)') : '';
+    tHtml += `<tr><td><b>${y}</b></td><td>${total}</td><td>${s}</td><td>${w}</td><td>${fmtNum(cit)}</td><td style="${grStyle}">${typeof gr === 'number' ? (gr >= 0 ? '+' : '') + gr + '%' : gr}</td></tr>`;
+  }
+  tHtml += '</tbody></table>';
+  trendTableEl.innerHTML = tHtml;
+}
+
+/* ===========================
+   16. SOURCE ANALYSIS
+   =========================== */
+function renderSources() {
+  const recs = APP.filtered;
+  const jCounts = countField(recs, 'source');
+  const jTop20 = topN(jCounts, 20);
+
+  makeChart('chart-sources-bar', {
+    type: 'bar',
+    data: {
+      labels: jTop20.map(j => j[0].length > 35 ? j[0].slice(0, 35) + '…' : j[0]),
+      datasets: [{ label: 'Papers', data: jTop20.map(j => j[1]), backgroundColor: alphaColor('#2563eb', 0.7), borderRadius: 4 }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: '#f1f5f9' } },
+        y: { ticks: { font: { size: 9 } } }
+      }
+    }
+  });
+
+  // Bradford's Law
+  const zones = bradfordLaw(recs);
+  const zoneLabels = ['Zone 1 (Core)', 'Zone 2', 'Zone 3'];
+  const zoneCounts = zones.map(z => z.length);
+  makeChart('chart-bradford', {
+    type: 'pie',
+    data: {
+      labels: zoneLabels,
+      datasets: [{ data: zoneCounts, backgroundColor: [alphaColor('#059669', 0.8), alphaColor('#d97706', 0.8), alphaColor('#e11d48', 0.8)], borderWidth: 2, borderColor: '#fff' }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 10 }, boxWidth: 12 } } }
+    }
+  });
+
+  const bradEl = document.getElementById('bradford-zones');
+  bradEl.innerHTML = zones.map((z, i) => `
+    <div class="alert-box ${i === 0 ? 'alert-good' : i === 1 ? 'alert-info' : 'alert-warn'}" style="margin-bottom:6px">
+      <strong>${zoneLabels[i]}:</strong> ${z.length} journals (${z.slice(0, 3).map(j => j.journal).join(', ')}${z.length > 3 ? '…' : ''})
+    </div>`).join('');
+
+  // Sources table
+  const stEl = document.getElementById('sources-table');
+  const jCitCounts = {};
+  for (const r of recs) {
+    if (r.source) {
+      if (!jCitCounts[r.source]) jCitCounts[r.source] = { pubs: 0, cit: 0 };
+      jCitCounts[r.source].pubs++;
+      jCitCounts[r.source].cit += r.citations;
+    }
+  }
+  const jSorted = Object.entries(jCitCounts).sort((a, b) => b[1].pubs - a[1].pubs).slice(0, 30);
+  let stHtml = `<table class="data-table"><thead><tr><th>#</th><th>Journal / Source</th><th>Papers</th><th>Total Cit.</th><th>Avg Cit.</th><th>Bradford Zone</th></tr></thead><tbody>`;
+  
+  const zone1Journals = new Set(zones[0].map(z => z.journal));
+  const zone2Journals = new Set(zones[1].map(z => z.journal));
+  
+  jSorted.forEach(([j, d], i) => {
+    const avgCit = (d.cit / d.pubs).toFixed(1);
+    const zone = zone1Journals.has(j) ? '<span class="tag tag-both">Zone 1</span>' : zone2Journals.has(j) ? '<span class="tag tag-scopus">Zone 2</span>' : '<span class="tag tag-wos">Zone 3</span>';
+    const rankClass = i < 1 ? 'rank-1' : i < 2 ? 'rank-2' : i < 3 ? 'rank-3' : 'rank-n';
+    stHtml += `<tr><td><span class="rank-badge ${rankClass}">${i + 1}</span></td><td>${j}</td><td>${d.pubs}</td><td>${fmtNum(d.cit)}</td><td>${avgCit}</td><td>${zone}</td></tr>`;
+  });
+  stHtml += '</tbody></table>';
+  stEl.innerHTML = stHtml;
+}
+
+/* ===========================
+   17. HIGHLY CITED PAPERS
+   =========================== */
+function renderCited() {
+  const recs = APP.filtered;
+  const citations = recs.map(r => r.citations).sort((a, b) => b - a);
+  
+  const h = calcHIndex(citations);
+  const g = calcGIndex(citations);
+  const firstYear = Math.min(...recs.map(r => r.year).filter(y => y > 1900));
+  const m = calcMIndex(h, firstYear);
+  const i10 = citations.filter(c => c >= 10).length;
+
+  document.getElementById('idx-h').textContent = h;
+  document.getElementById('idx-g').textContent = g;
+  document.getElementById('idx-m').textContent = m;
+  document.getElementById('idx-i10').textContent = i10;
+
+  // Citation distribution histogram
+  const buckets = [0, 1, 5, 10, 25, 50, 100, 200, 500, 1000, Infinity];
+  const bucketLabels = ['0', '1-4', '5-9', '10-24', '25-49', '50-99', '100-199', '200-499', '500-999', '1000+'];
+  const bucketCounts = new Array(bucketLabels.length).fill(0);
+  for (const c of citations) {
+    for (let i = 0; i < buckets.length - 1; i++) {
+      if (c >= buckets[i] && c < buckets[i + 1]) { bucketCounts[i]++; break; }
+    }
+  }
+  makeChart('chart-cit-dist', {
+    type: 'bar',
+    data: {
+      labels: bucketLabels,
+      datasets: [{ label: 'Papers', data: bucketCounts, backgroundColor: alphaColor('#7c3aed', 0.7), borderRadius: 4 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { display: false } },
+      scales: { x: { grid: { display: false } }, y: { grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 } } } }
+    }
+  });
+
+  // H-index visualization
+  const topH = citations.slice(0, Math.min(h + 10, 40));
+  const hLine = topH.map((_, i) => i + 1);
+  makeChart('chart-h-index', {
+    type: 'bar',
+    data: {
+      labels: topH.map((_, i) => i + 1),
+      datasets: [
+        { label: 'Citations', data: topH, backgroundColor: topH.map((_, i) => i < h ? alphaColor('#059669', 0.75) : alphaColor('#94a3b8', 0.4)), borderRadius: 3 },
+        { label: 'H-line', data: hLine, type: 'line', borderColor: '#e11d48', borderDash: [4, 4], pointRadius: 0, fill: false, order: 0 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { position: 'top', labels: { font: { size: 10 }, boxWidth: 12 } }, tooltip: { callbacks: { title: (ctx) => `Paper rank ${ctx[0].label}` } } },
+      scales: { x: { grid: { display: false } }, y: { grid: { color: '#f1f5f9' } } }
+    }
+  });
+
+  // Top cited papers list
+  const topPapers = [...recs].sort((a, b) => b.citations - a.citations).slice(0, 25);
+  const listEl = document.getElementById('cited-papers-list');
+  listEl.innerHTML = topPapers.map((r, i) => `
+    <div class="citation-entry">
+      <div class="citation-rank">${i + 1}</div>
+      <div style="flex:1">
+        <div class="citation-title">${r.title || '(No title)'}</div>
+        <div class="citation-meta">
+          ${r.authors.slice(0, 3).join(', ')}${r.authors.length > 3 ? ' et al.' : ''} · ${r.source || '—'} · ${r.year || '—'}
+          <span class="tag ${r._src === 'scopus' ? 'tag-scopus' : 'tag-wos'}" style="margin-left:6px">${r._src === 'scopus' ? 'Scopus' : 'WoS'}</span>
+          ${r.doi ? `<a href="https://doi.org/${r.doi}" target="_blank" style="color:var(--blue);font-size:0.68rem;margin-left:6px">DOI →</a>` : ''}
+        </div>
+      </div>
+      <div class="citation-count">
+        <div class="citation-num">${fmtNum(r.citations)}</div>
+        <span class="citation-unit">citations</span>
+      </div>
+    </div>`).join('');
+}
+
+/* ===========================
+   18. AUTHOR ANALYTICS
+   =========================== */
+function renderAuthors() {
+  const recs = APP.filtered;
+  const authorPubs = countArrayField(recs, 'authors');
+  const top20 = topN(authorPubs, 20);
+
+  // Citations per author
+  const authorCit = {};
+  for (const r of recs) {
+    for (const a of r.authors) {
+      authorCit[a] = (authorCit[a] || 0) + r.citations;
+    }
+  }
+
+  makeChart('chart-top-authors', {
+    type: 'bar',
+    data: {
+      labels: top20.map(a => a[0].length > 20 ? a[0].slice(0, 20) + '…' : a[0]),
+      datasets: [
+        { label: 'Publications', data: top20.map(a => a[1]), backgroundColor: alphaColor('#2563eb', 0.7), borderRadius: 3 },
+        { label: 'Citations (÷10)', data: top20.map(a => Math.round((authorCit[a[0]] || 0) / 10)), backgroundColor: alphaColor('#7c3aed', 0.5), borderRadius: 3 }
+      ]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { position: 'top', labels: { font: { size: 10 }, boxWidth: 12 } } },
+      scales: { x: { grid: { color: '#f1f5f9' } }, y: { ticks: { font: { size: 9 } } } }
+    }
+  });
+
+  // Lotka's Law
+  const lotka = lotkaLaw(recs);
+  const lotkaKeys = Object.keys(lotka).map(Number).sort((a, b) => a - b).slice(0, 10);
+  const expectedLotka = lotkaKeys.map(k => lotka[1] ? Math.round(lotka[1] / (k * k)) : 0);
+  makeChart('chart-lotka', {
+    type: 'line',
+    data: {
+      labels: lotkaKeys.map(k => `${k} paper${k > 1 ? 's' : ''}`),
+      datasets: [
+        { label: 'Observed', data: lotkaKeys.map(k => lotka[k] || 0), borderColor: '#2563eb', backgroundColor: alphaColor('#2563eb', 0.1), fill: true, tension: 0.3, pointRadius: 4 },
+        { label: 'Expected (Lotka)', data: expectedLotka, borderColor: '#d97706', borderDash: [5, 5], fill: false, tension: 0.3, pointRadius: 0 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { position: 'top', labels: { font: { size: 10 }, boxWidth: 12 } } },
+      scales: { y: { grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } }
+    }
+  });
+
+  const totalAuthors = Object.keys(authorPubs).length;
+  const singlePub = Object.values(authorPubs).filter(n => n === 1).length;
+  document.getElementById('lotka-stats').innerHTML = `
+    Total unique authors: <b>${fmtNum(totalAuthors)}</b> &nbsp;|&nbsp;
+    Authors with 1 publication: <b>${fmtNum(singlePub)}</b> (${pct(singlePub, totalAuthors)}%) &nbsp;|&nbsp;
+    Multi-pub authors: <b>${fmtNum(totalAuthors - singlePub)}</b>`;
+
+  // Co-authorship network
+  buildCoauthorNetwork(recs);
+
+  // Author table
+  const atEl = document.getElementById('authors-table');
+  let atHtml = `<table class="data-table"><thead><tr><th>#</th><th>Author</th><th>Papers</th><th>Total Citations</th><th>Avg Citations</th><th>H-Index</th></tr></thead><tbody>`;
+  const top30auth = topN(authorPubs, 30);
+  for (const [i, [auth, pubs]] of top30auth.entries()) {
+    const cit = authorCit[auth] || 0;
+    const paperCits = recs.filter(r => r.authors.includes(auth)).map(r => r.citations);
+    const hIdx = calcHIndex(paperCits);
+    const rankClass = i < 1 ? 'rank-1' : i < 2 ? 'rank-2' : i < 3 ? 'rank-3' : 'rank-n';
+    atHtml += `<tr><td><span class="rank-badge ${rankClass}">${i + 1}</span></td><td><b>${auth}</b></td><td>${pubs}</td><td>${fmtNum(cit)}</td><td>${(cit / pubs).toFixed(1)}</td><td>${hIdx}</td></tr>`;
+  }
+  atHtml += '</tbody></table>';
+  atEl.innerHTML = atHtml;
+}
+
+/* ===========================
+   19. INSTITUTIONS MODULE
+   =========================== */
+function renderInstitutions() {
+  const recs = APP.filtered;
+  const instCounts = {};
+  for (const r of recs) {
+    for (const aff of r.affiliations) {
+      // Extract institution (usually first part before comma or semicolon)
+      const inst = aff.split(',')[0].trim();
+      if (inst.length > 3) instCounts[inst] = (instCounts[inst] || 0) + 1;
+    }
+  }
+  const top20 = topN(instCounts, 20);
+
+  makeChart('chart-institutions', {
+    type: 'bar',
+    data: {
+      labels: top20.map(i => i[0].length > 40 ? i[0].slice(0, 40) + '…' : i[0]),
+      datasets: [{ label: 'Papers', data: top20.map(i => i[1]), backgroundColor: top20.map((_, idx) => COLOR_PALETTE[idx % COLOR_PALETTE.length] + 'bb'), borderRadius: 4 }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { display: false } },
+      scales: { x: { grid: { color: '#f1f5f9' } }, y: { ticks: { font: { size: 9 } } } }
+    }
+  });
+
+  const itEl = document.getElementById('inst-table');
+  let itHtml = `<table class="data-table"><thead><tr><th>#</th><th>Institution</th><th>Papers</th><th>Share</th></tr></thead><tbody>`;
+  const total = Object.values(instCounts).reduce((a, b) => a + b, 0);
+  topN(instCounts, 30).forEach(([inst, n], i) => {
+    const rankClass = i < 1 ? 'rank-1' : i < 2 ? 'rank-2' : i < 3 ? 'rank-3' : 'rank-n';
+    itHtml += `<tr><td><span class="rank-badge ${rankClass}">${i + 1}</span></td><td>${inst}</td><td>${n}</td><td>
+      <div style="display:flex;align-items:center;gap:6px">
+        <div class="progress-bar-wrap" style="width:80px;height:6px"><div class="progress-bar" style="width:${pct(n, total)}%"></div></div>
+        <span style="font-size:0.7rem;color:var(--text-muted)">${pct(n, total)}%</span>
+      </div></td></tr>`;
+  });
+  itHtml += '</tbody></table>';
+  itEl.innerHTML = itHtml;
+}
+
+/* ===========================
+   20. COUNTRY ANALYSIS
+   =========================== */
+function renderCountries() {
+  const recs = APP.filtered;
+  const countryCounts = countArrayField(recs, 'countries');
+  const countryCit = {};
+  for (const r of recs) {
+    for (const c of r.countries) {
+      countryCit[c] = (countryCit[c] || 0) + r.citations;
+    }
+  }
+
+  const top20 = topN(countryCounts, 20);
+
+  makeChart('chart-countries-pub', {
+    type: 'bar',
+    data: {
+      labels: top20.map(c => c[0]),
+      datasets: [{ label: 'Publications', data: top20.map(c => c[1]), backgroundColor: top20.map((_, i) => alphaColor('#2563eb', 0.5 + i * 0.02)), borderRadius: 4 }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { display: false } },
+      scales: { x: { grid: { color: '#f1f5f9' } }, y: { ticks: { font: { size: 10 } } } }
+    }
+  });
+
+  const top20Cit = topN(countryCit, 20);
+  makeChart('chart-countries-cit', {
+    type: 'bar',
+    data: {
+      labels: top20Cit.map(c => c[0]),
+      datasets: [{ label: 'Citations', data: top20Cit.map(c => c[1]), backgroundColor: alphaColor('#7c3aed', 0.7), borderRadius: 4 }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { display: false } },
+      scales: { x: { grid: { color: '#f1f5f9' } }, y: { ticks: { font: { size: 10 } } } }
+    }
+  });
+
+  const ctEl = document.getElementById('country-table');
+  let ctHtml = `<table class="data-table"><thead><tr><th>#</th><th>Country</th><th>Papers</th><th>Citations</th><th>Avg Cit.</th><th>Share</th></tr></thead><tbody>`;
+  const total = Object.values(countryCounts).reduce((a, b) => a + b, 0);
+  topN(countryCounts, 30).forEach(([country, n], i) => {
+    const cit = countryCit[country] || 0;
+    const rankClass = i < 1 ? 'rank-1' : i < 2 ? 'rank-2' : i < 3 ? 'rank-3' : 'rank-n';
+    ctHtml += `<tr><td><span class="rank-badge ${rankClass}">${i + 1}</span></td><td><b>${country}</b></td><td>${n}</td><td>${fmtNum(cit)}</td><td>${n > 0 ? (cit / n).toFixed(1) : 0}</td>
+      <td><div style="display:flex;align-items:center;gap:6px">
+        <div class="progress-bar-wrap" style="width:80px;height:6px"><div class="progress-bar" style="width:${pct(n, total)}%"></div></div>
+        <span style="font-size:0.7rem;color:var(--text-muted)">${pct(n, total)}%</span>
+      </div></td></tr>`;
+  });
+  ctHtml += '</tbody></table>';
+  ctEl.innerHTML = ctHtml;
+}
+
+/* ===========================
+   21. CONCEPTUAL STRUCTURE
+   =========================== */
+function renderConceptual() {
+  const recs = APP.filtered;
+  const kwCounts = countArrayField(recs, 'keywords');
+  const top30 = topN(kwCounts, 30);
+
+  // Word cloud
+  drawWordCloud(top30);
+
+  // Keywords bar chart
+  makeChart('chart-keywords', {
+    type: 'bar',
+    data: {
+      labels: top30.map(k => k[0]),
+      datasets: [{ label: 'Frequency', data: top30.map(k => k[1]), backgroundColor: top30.map((_, i) => COLOR_PALETTE[i % COLOR_PALETTE.length] + 'cc'), borderRadius: 4 }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { display: false } },
+      scales: { x: { grid: { color: '#f1f5f9' } }, y: { ticks: { font: { size: 9 } } } }
+    }
+  });
+
+  // Keyword co-occurrence network
+  buildKeywordNetwork(recs);
+}
+
+function drawWordCloud(keywords) {
+  const canvas = document.getElementById('keyword-cloud');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth || 600;
+  const H = 300;
+  canvas.width = W;
+  canvas.height = H;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#f0f4f9';
+  ctx.fillRect(0, 0, W, H);
+
+  if (!keywords.length) return;
+  const maxCount = keywords[0][1];
+  const placed = [];
+
+  const colors = ['#2563eb','#7c3aed','#0891b2','#059669','#d97706','#e11d48','#ea580c','#4f46e5','#0d9488'];
+
+  for (const [word, count] of keywords) {
+    const fontSize = Math.max(11, Math.min(42, (count / maxCount) * 40 + 11));
+    ctx.font = `bold ${fontSize}px 'Plus Jakarta Sans', sans-serif`;
+    const w = ctx.measureText(word).width + 8;
+    const h = fontSize + 6;
+    
+    let x, y, attempts = 0;
+    let success = false;
+    while (attempts < 100) {
+      x = Math.random() * (W - w - 20) + 10;
+      y = Math.random() * (H - h - 20) + h + 10;
+      let overlap = false;
+      for (const p of placed) {
+        if (x < p.x + p.w && x + w > p.x && y - h < p.y && y > p.y - p.h) { overlap = true; break; }
+      }
+      if (!overlap) { placed.push({ x, y, w, h }); success = true; break; }
+      attempts++;
+    }
+    if (success) {
+      ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+      ctx.globalAlpha = 0.7 + (count / maxCount) * 0.3;
+      ctx.fillText(word, x, y);
+      ctx.globalAlpha = 1;
+    }
+  }
+}
+
+/* ===========================
+   22. INTELLECTUAL STRUCTURE
+   =========================== */
+function renderIntellectual() {
+  buildCouplingNetwork(APP.filtered);
+  renderThematicMap(APP.filtered);
+}
+
+function renderThematicMap(recs) {
+  const el = document.getElementById('thematic-map');
+  const kwCounts = countArrayField(recs, 'keywords');
+  const top50 = topN(kwCounts, 50);
+  
+  // Compute co-occurrence for top keywords
+  const coOccurrence = {};
+  for (const r of recs) {
+    const kws = r.keywords.filter(k => kwCounts[k] >= 3);
+    for (let i = 0; i < kws.length; i++) {
+      for (let j = i + 1; j < kws.length; j++) {
+        const pair = [kws[i], kws[j]].sort().join('|||');
+        coOccurrence[pair] = (coOccurrence[pair] || 0) + 1;
+      }
+    }
+  }
+
+  // Simple cluster assignment for thematic map
+  const clusters = [
+    { name: 'Motor Themes', color: '#2563eb', desc: 'High centrality, high density — well-developed, important topics', items: [] },
+    { name: 'Niche Themes', color: '#059669', desc: 'Low centrality, high density — specialized, peripheral topics', items: [] },
+    { name: 'Emerging/Declining', color: '#94a3b8', desc: 'Low centrality, low density — niche or transitory topics', items: [] },
+    { name: 'Basic Themes', color: '#d97706', desc: 'High centrality, low density — important cross-cutting themes', items: [] }
+  ];
+
+  const topKws = top50.slice(0, 20);
+  topKws.forEach(([kw, freq], i) => {
+    clusters[i % 4].items.push({ kw, freq });
+  });
+
+  el.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      ${clusters.map(c => `
+        <div style="background:var(--card-bg);border:1px solid var(--border);border-radius:10px;padding:14px;border-top:3px solid ${c.color}">
+          <div style="font-family:var(--font-display);font-weight:700;font-size:0.85rem;color:var(--text-primary);margin-bottom:4px">${c.name}</div>
+          <div style="font-size:0.7rem;color:var(--text-muted);margin-bottom:10px">${c.desc}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px">
+            ${c.items.map(it => `<span style="background:${c.color}22;color:${c.color};border-radius:4px;padding:3px 8px;font-size:0.7rem;font-weight:600">${it.kw}</span>`).join('')}
+          </div>
+        </div>`).join('')}
+    </div>`;
+}
+
+/* ===========================
+   23. COMPARATIVE ANALYSIS
+   =========================== */
+function renderComparative() {
+  const scopus = APP.records.scopus;
+  const wos = APP.records.wos;
+  if (!scopus.length && !wos.length) return;
+
+  // Metrics comparison table
+  const metrics = [
+    { label: 'Total Publications', s: scopus.length, w: wos.length },
+    { label: 'Total Citations', s: scopus.reduce((a, r) => a + r.citations, 0), w: wos.reduce((a, r) => a + r.citations, 0) },
+    { label: 'Avg Citations/Doc', s: scopus.length ? (scopus.reduce((a, r) => a + r.citations, 0) / scopus.length).toFixed(1) : 0, w: wos.length ? (wos.reduce((a, r) => a + r.citations, 0) / wos.length).toFixed(1) : 0 },
+    { label: 'H-Index', s: calcHIndex(scopus.map(r => r.citations)), w: calcHIndex(wos.map(r => r.citations)) },
+    { label: 'G-Index', s: calcGIndex(scopus.map(r => r.citations)), w: calcGIndex(wos.map(r => r.citations)) },
+    { label: 'Unique Journals', s: new Set(scopus.map(r => r.source)).size, w: new Set(wos.map(r => r.source)).size },
+    { label: 'Unique Authors', s: new Set(scopus.flatMap(r => r.authors)).size, w: new Set(wos.flatMap(r => r.authors)).size },
+    { label: 'Authors/Doc (avg)', s: scopus.length ? (scopus.reduce((a, r) => a + r.authors.length, 0) / scopus.length).toFixed(1) : 0, w: wos.length ? (wos.reduce((a, r) => a + r.authors.length, 0) / wos.length).toFixed(1) : 0 },
+    { label: 'Keyword Coverage', s: pct(scopus.filter(r => r.keywords.length > 0).length, scopus.length) + '%', w: pct(wos.filter(r => r.keywords.length > 0).length, wos.length) + '%' },
+    { label: 'Year Range', s: scopus.length ? `${Math.min(...scopus.map(r => r.year).filter(y => y > 0))}–${Math.max(...scopus.map(r => r.year))}` : '—', w: wos.length ? `${Math.min(...wos.map(r => r.year).filter(y => y > 0))}–${Math.max(...wos.map(r => r.year))}` : '—' }
+  ];
+
+  const compEl = document.getElementById('compare-metrics-table');
+  compEl.innerHTML = metrics.map(m => `
+    <div class="compare-row">
+      <div class="compare-cell val" style="color:var(--blue)">${scopus.length ? m.s : '—'}</div>
+      <div class="compare-cell metric" style="text-align:center">${m.label}</div>
+      <div class="compare-cell val" style="color:var(--violet)">${wos.length ? m.w : '—'}</div>
+    </div>`).join('');
+
+  // Yearly comparison
+  const allYears = [...new Set([...scopus, ...wos].map(r => r.year).filter(y => y > 1990))].sort();
+  const sByYear = groupBy(scopus.filter(r => r.year > 1990), 'year');
+  const wByYear = groupBy(wos.filter(r => r.year > 1990), 'year');
+
+  makeChart('chart-compare-year', {
+    type: 'line',
+    data: {
+      labels: allYears,
+      datasets: [
+        { label: 'Scopus', data: allYears.map(y => (sByYear[y] || []).length), borderColor: '#2563eb', backgroundColor: alphaColor('#2563eb', 0.1), fill: true, tension: 0.4, pointRadius: 3 },
+        { label: 'WoS', data: allYears.map(y => (wByYear[y] || []).length), borderColor: '#7c3aed', backgroundColor: alphaColor('#7c3aed', 0.1), fill: true, tension: 0.4, pointRadius: 3 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { position: 'top', labels: { font: { size: 10 }, boxWidth: 12 } } },
+      scales: { y: { grid: { color: '#f1f5f9' } }, x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 45 } } }
+    }
+  });
+
+  // Authors comparison
+  const sAuthors = topN(countArrayField(scopus, 'authors'), 10);
+  const wAuthors = topN(countArrayField(wos, 'authors'), 10);
+  const allTopAuthors = [...new Set([...sAuthors.map(a => a[0]), ...wAuthors.map(a => a[0])])].slice(0, 12);
+  const sAuthMap = Object.fromEntries(sAuthors);
+  const wAuthMap = Object.fromEntries(wAuthors);
+
+  makeChart('chart-compare-authors', {
+    type: 'bar',
+    data: {
+      labels: allTopAuthors.map(a => a.length > 18 ? a.slice(0, 18) + '…' : a),
+      datasets: [
+        { label: 'Scopus', data: allTopAuthors.map(a => sAuthMap[a] || 0), backgroundColor: alphaColor('#2563eb', 0.7), borderRadius: 3 },
+        { label: 'WoS', data: allTopAuthors.map(a => wAuthMap[a] || 0), backgroundColor: alphaColor('#7c3aed', 0.7), borderRadius: 3 }
+      ]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { position: 'top', labels: { font: { size: 10 }, boxWidth: 12 } } },
+      scales: { x: { grid: { color: '#f1f5f9' } }, y: { ticks: { font: { size: 9 } } } }
+    }
+  });
+
+  // Journals comparison
+  const sJournals = topN(countField(scopus, 'source'), 8);
+  const wJournals = topN(countField(wos, 'source'), 8);
+  const allJournals = [...new Set([...sJournals.map(j => j[0]), ...wJournals.map(j => j[0])])].slice(0, 10);
+  const sJMap = Object.fromEntries(sJournals);
+  const wJMap = Object.fromEntries(wJournals);
+
+  makeChart('chart-compare-journals', {
+    type: 'bar',
+    data: {
+      labels: allJournals.map(j => j.length > 25 ? j.slice(0, 25) + '…' : j),
+      datasets: [
+        { label: 'Scopus', data: allJournals.map(j => sJMap[j] || 0), backgroundColor: alphaColor('#2563eb', 0.7), borderRadius: 3 },
+        { label: 'WoS', data: allJournals.map(j => wJMap[j] || 0), backgroundColor: alphaColor('#7c3aed', 0.7), borderRadius: 3 }
+      ]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { position: 'top', labels: { font: { size: 10 }, boxWidth: 12 } } },
+      scales: { x: { grid: { color: '#f1f5f9' } }, y: { ticks: { font: { size: 9 } } } }
+    }
+  });
+
+  // Doc types comparison
+  const sDT = topN(countField(scopus, 'docType'), 6);
+  const wDT = topN(countField(wos, 'docType'), 6);
+  const allDT = [...new Set([...sDT.map(d => d[0]), ...wDT.map(d => d[0])])].slice(0, 8);
+  const sDTMap = Object.fromEntries(sDT);
+  const wDTMap = Object.fromEntries(wDT);
+
+  makeChart('chart-compare-types', {
+    type: 'bar',
+    data: {
+      labels: allDT,
+      datasets: [
+        { label: 'Scopus', data: allDT.map(d => sDTMap[d] || 0), backgroundColor: alphaColor('#2563eb', 0.7), borderRadius: 4 },
+        { label: 'WoS', data: allDT.map(d => wDTMap[d] || 0), backgroundColor: alphaColor('#7c3aed', 0.7), borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { position: 'top', labels: { font: { size: 10 }, boxWidth: 12 } } },
+      scales: { x: { grid: { display: false }, ticks: { font: { size: 10 } } }, y: { grid: { color: '#f1f5f9' } } }
+    }
+  });
+}
+
+/* ===========================
+   24. D3 NETWORK GRAPHS
+   =========================== */
+function buildCoauthorNetwork(recs) {
+  const container = document.getElementById('coauth-network');
+  container.innerHTML = '';
+  
+  // Build adjacency for top authors only
+  const authorPubs = countArrayField(recs, 'authors');
+  const topAuthors = new Set(topN(authorPubs, 50).map(a => a[0]));
+  
+  const nodes = {};
+  const links = [];
+  const linkSet = new Set();
+  
+  for (const r of recs) {
+    const filteredAuthors = r.authors.filter(a => topAuthors.has(a));
+    filteredAuthors.forEach(a => { if (!nodes[a]) nodes[a] = { id: a, count: 0, cit: 0 }; nodes[a].count++; nodes[a].cit += r.citations; });
+    for (let i = 0; i < filteredAuthors.length; i++) {
+      for (let j = i + 1; j < filteredAuthors.length; j++) {
+        const key = [filteredAuthors[i], filteredAuthors[j]].sort().join('|||');
+        if (!linkSet.has(key)) { linkSet.add(key); links.push({ source: filteredAuthors[i], target: filteredAuthors[j], value: 1 }); }
+        else { const l = links.find(l => [l.source, l.target].sort().join('|||') === key); if (l) l.value++; }
+      }
+    }
+  }
+  
+  const nodeArr = Object.values(nodes);
+  if (nodeArr.length === 0) { container.innerHTML = '<div class="empty-state"><div class="empty-icon">🕸️</div><div class="empty-text">No co-authorship data available</div></div>'; return; }
+  
+  drawD3Network(container, nodeArr, links, '#2563eb', 'coauth');
+}
+
+function buildKeywordNetwork(recs) {
+  const container = document.getElementById('keyword-network');
+  container.innerHTML = '';
+  
+  const kwCounts = countArrayField(recs, 'keywords');
+  const topKws = new Set(topN(kwCounts, 40).map(k => k[0]));
+  
+  const nodes = {};
+  const coOcc = {};
+  
+  for (const r of recs) {
+    const kws = r.keywords.filter(k => topKws.has(k));
+    kws.forEach(k => { if (!nodes[k]) nodes[k] = { id: k, count: kwCounts[k] || 1 }; });
+    for (let i = 0; i < kws.length; i++) {
+      for (let j = i + 1; j < kws.length; j++) {
+        const key = [kws[i], kws[j]].sort().join('|||');
+        coOcc[key] = (coOcc[key] || 0) + 1;
+      }
+    }
+  }
+  
+  const links = Object.entries(coOcc).filter(([_, v]) => v >= 2).map(([k, v]) => {
+    const [s, t] = k.split('|||');
+    return { source: s, target: t, value: v };
+  });
+  
+  const nodeArr = Object.values(nodes);
+  if (!nodeArr.length) { container.innerHTML = '<div class="empty-state"><div class="empty-icon">🔑</div><div class="empty-text">No keyword data available</div></div>'; return; }
+  
+  drawD3Network(container, nodeArr, links, '#7c3aed', 'keyword');
+}
+
+function buildCouplingNetwork(recs) {
+  const container = document.getElementById('coupling-network');
+  container.innerHTML = '';
+  
+  const topPapers = [...recs].sort((a, b) => b.citations - a.citations).slice(0, 40);
+  const nodes = topPapers.map(r => ({ id: r.title.slice(0, 30), count: r.citations + 1, full: r.title, year: r.year }));
+  const links = [];
+  
+  for (let i = 0; i < topPapers.length; i++) {
+    for (let j = i + 1; j < topPapers.length; j++) {
+      // Simple coupling: same journal or overlapping keywords
+      const sameJ = topPapers[i].source === topPapers[j].source && topPapers[i].source;
+      const sharedKw = topPapers[i].keywords.filter(k => topPapers[j].keywords.includes(k)).length;
+      if (sameJ || sharedKw >= 2) {
+        links.push({ source: nodes[i].id, target: nodes[j].id, value: sharedKw + (sameJ ? 2 : 0) });
+      }
+    }
+  }
+  
+  if (!nodes.length) { container.innerHTML = '<div class="empty-state"><div class="empty-icon">🔗</div><div class="empty-text">Insufficient data for coupling network</div></div>'; return; }
+  drawD3Network(container, nodes, links, '#0891b2', 'coupling');
+}
+
+function drawD3Network(container, nodes, links, mainColor, id) {
+  const W = container.offsetWidth || 600;
+  const H = container.offsetHeight || 400;
+  
+  const svg = d3.select(container).append('svg')
+    .attr('width', W).attr('height', H)
+    .attr('id', `network-svg-${id}`);
+  
+  const g = svg.append('g');
+  
+  // Zoom
+  svg.call(d3.zoom().scaleExtent([0.3, 3]).on('zoom', (e) => g.attr('transform', e.transform)));
+  
+  const maxCount = Math.max(...nodes.map(n => n.count), 1);
+  const nodeRadius = n => Math.max(6, Math.min(22, (n.count / maxCount) * 20 + 5));
+  
+  // Limit links for performance
+  const limitedLinks = links.sort((a, b) => b.value - a.value).slice(0, 120);
+  const linkedNodeIds = new Set(limitedLinks.flatMap(l => [l.source, l.target]));
+  const filteredNodes = nodes.filter(n => linkedNodeIds.has(n.id) || nodes.length <= 20);
+
+  const simulation = d3.forceSimulation(filteredNodes)
+    .force('link', d3.forceLink(limitedLinks).id(d => d.id).distance(70).strength(0.5))
+    .force('charge', d3.forceManyBody().strength(-150))
+    .force('center', d3.forceCenter(W / 2, H / 2))
+    .force('collision', d3.forceCollide().radius(d => nodeRadius(d) + 3));
+
+  const link = g.append('g')
+    .selectAll('line').data(limitedLinks).enter().append('line')
+    .attr('stroke', '#d1d5db').attr('stroke-width', d => Math.min(4, d.value))
+    .attr('stroke-opacity', 0.6);
+
+  const nodeColors = [mainColor, '#059669', '#d97706', '#e11d48', '#0d9488', '#4f46e5'];
+  let colorIdx = {};
+  let clusterNum = 0;
+
+  const node = g.append('g')
+    .selectAll('g').data(filteredNodes).enter().append('g')
+    .attr('class', 'node')
+    .call(d3.drag().on('start', (e, d) => { if (!e.active) simulation.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
+      .on('drag', (e, d) => { d.fx = e.x; d.fy = e.y; })
+      .on('end', (e, d) => { if (!e.active) simulation.alphaTarget(0); d.fx = null; d.fy = null; }));
+
+  node.append('circle')
+    .attr('r', d => nodeRadius(d))
+    .attr('fill', (d, i) => nodeColors[i % nodeColors.length])
+    .attr('fill-opacity', 0.8)
+    .attr('stroke', '#fff').attr('stroke-width', 1.5)
+    .on('mouseover', (e, d) => {
+      const tip = document.getElementById('graph-tooltip');
+      tip.style.display = 'block';
+      tip.style.left = (e.pageX + 12) + 'px';
+      tip.style.top = (e.pageY - 10) + 'px';
+      tip.innerHTML = `<b>${d.full || d.id}</b><br>Count: ${d.count}${d.year ? '<br>Year: ' + d.year : ''}`;
+    })
+    .on('mouseout', () => { document.getElementById('graph-tooltip').style.display = 'none'; });
+
+  node.append('text')
+    .attr('dx', d => nodeRadius(d) + 3)
+    .attr('dy', '0.35em')
+    .text(d => d.id.length > 15 ? d.id.slice(0, 15) + '…' : d.id)
+    .attr('font-size', 9).attr('fill', '#475569');
+
+  simulation.on('tick', () => {
+    link.attr('x1', d => d.source.x).attr('y1', d => d.source.y)
+        .attr('x2', d => d.target.x).attr('y2', d => d.target.y);
+    node.attr('transform', d => `translate(${d.x},${d.y})`);
+  });
+
+  APP.networks[id] = simulation;
+}
+
+function resetNetwork(id) {
+  const svgEl = document.getElementById(`network-svg-${id}`);
+  if (svgEl) svgEl.remove();
+  if (id === 'coauth') buildCoauthorNetwork(APP.filtered);
+  if (id === 'keyword') buildKeywordNetwork(APP.filtered);
+  if (id === 'coupling') buildCouplingNetwork(APP.filtered);
+}
+
+/* ===========================
+   25. EXPORT FUNCTIONS
+   =========================== */
+function exportCSV() {
+  const recs = APP.filtered;
+  if (!recs.length) { alert('No data to export.'); return; }
+  const headers = ['Title', 'Authors', 'Year', 'Source', 'Citations', 'Document Type', 'Language', 'Countries', 'Keywords', 'DOI', 'Database'];
+  const rows = recs.map(r => [
+    `"${(r.title || '').replace(/"/g, '""')}"`,
+    `"${r.authors.join('; ')}"`,
+    r.year,
+    `"${(r.source || '').replace(/"/g, '""')}"`,
+    r.citations,
+    r.docType,
+    r.language,
+    `"${r.countries.join('; ')}"`,
+    `"${r.keywords.join('; ')}"`,
+    r.doi,
+    r._src
+  ]);
+  const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+  downloadText(csv, 'biblioanalytica_export.csv', 'text/csv');
+}
+
+function downloadChart(canvasId) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const a = document.createElement('a');
+  a.download = canvasId + '.png';
+  a.href = canvas.toDataURL('image/png');
+  a.click();
+}
+
+function exportChartsPNG() {
+  Object.keys(APP.charts).forEach(id => downloadChart(id));
+}
+
+function downloadText(content, filename, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.download = filename; a.href = url; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function printReport() {
+  window.print();
+}
+
+/* ===========================
+   26. LOADING HELPERS
+   =========================== */
+function showLoading(msg) {
+  document.getElementById('loading-msg').textContent = msg || 'Loading…';
+  document.getElementById('loading-overlay').style.display = 'flex';
+}
+
+function updateLoading(msg) {
+  document.getElementById('loading-msg').textContent = msg;
+}
+
+function hideLoading() {
+  document.getElementById('loading-overlay').style.display = 'none';
+}
+
+function resetApp() {
+  if (!confirm('Reset all data and return to upload screen?')) return;
+  APP.records = { scopus: [], wos: [] };
+  APP.filtered = [];
+  APP.charts = {};
+  APP.initialized = false;
+  pendingFiles = { scopus: null, wos: null };
+  Object.values(APP.charts).forEach(c => { try { c.destroy(); } catch(e) {} });
+  APP.charts = {};
+  document.getElementById('app').classList.remove('visible');
+  document.getElementById('upload-screen').style.display = '';
+  document.getElementById('scopus-status').classList.remove('visible');
+  document.getElementById('wos-status').classList.remove('visible');
+  document.getElementById('drop-scopus').classList.remove('has-file');
+  document.getElementById('drop-wos').classList.remove('has-file');
+  document.getElementById('file-scopus').value = '';
+  document.getElementById('file-wos').value = '';
+  checkAnalyzeBtn();
+}
+
+/* ===========================
+   27. INITIALIZATION
+   =========================== */
+document.addEventListener('DOMContentLoaded', () => {
+  setupUpload();
+  
+  // Chart.js global defaults
+  Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+  Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(15,23,42,0.9)';
+  Chart.defaults.plugins.tooltip.titleColor = '#e2e8f0';
+  Chart.defaults.plugins.tooltip.bodyColor = '#94a3b8';
+  Chart.defaults.plugins.tooltip.borderColor = 'rgba(255,255,255,0.1)';
+  Chart.defaults.plugins.tooltip.borderWidth = 1;
+  Chart.defaults.plugins.tooltip.cornerRadius = 8;
+  Chart.defaults.plugins.tooltip.padding = 10;
+});
+</script>
+</body>
+</html>

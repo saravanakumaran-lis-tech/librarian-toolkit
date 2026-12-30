@@ -1,0 +1,2549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ScientoBib — Scientometric & Bibliometric Analysis Dashboard</title>
+
+<!-- External Libraries -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+
+<style>
+/* ============================================================
+   DESIGN SYSTEM — SCIENTOBIB DASHBOARD
+   Academic Navy + Amber + Cream palette
+   ============================================================ */
+:root {
+  --navy-950: #070d1a;
+  --navy-900: #0f1729;
+  --navy-800: #162040;
+  --navy-700: #1e2d56;
+  --navy-600: #263871;
+  --navy-400: #4a6da7;
+  --navy-200: #a8bcd8;
+  --navy-100: #dae4f0;
+  --navy-50:  #f0f4fa;
+
+  --amber-600: #d97706;
+  --amber-500: #f59e0b;
+  --amber-400: #fbbf24;
+  --amber-100: #fef3c7;
+  --amber-50:  #fffbeb;
+
+  --teal-600: #0d9488;
+  --teal-400: #2dd4bf;
+  --teal-100: #ccfbf1;
+
+  --rose-600: #e11d48;
+  --rose-400: #fb7185;
+  --rose-100: #ffe4e6;
+
+  --green-600: #16a34a;
+  --green-400: #4ade80;
+  --green-100: #dcfce7;
+
+  --white: #ffffff;
+  --cream: #fafaf7;
+  --gray-100: #f3f4f6;
+  --gray-200: #e5e7eb;
+  --gray-400: #9ca3af;
+  --gray-600: #4b5563;
+  --gray-800: #1f2937;
+
+  --sidebar-w: 240px;
+  --header-h: 60px;
+  --card-radius: 12px;
+  --transition: 0.2s ease;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.1), 0 2px 4px rgba(0,0,0,0.06);
+  --shadow-lg: 0 10px 30px rgba(0,0,0,0.15);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'IBM Plex Sans', sans-serif;
+  background: var(--cream);
+  color: var(--gray-800);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ============================================================ SCROLLBAR */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--navy-200); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--navy-400); }
+
+/* ============================================================ SIDEBAR */
+#sidebar {
+  position: fixed;
+  top: 0; left: 0;
+  width: var(--sidebar-w);
+  height: 100vh;
+  background: var(--navy-900);
+  display: flex;
+  flex-direction: column;
+  z-index: 100;
+  overflow-y: auto;
+  transition: transform var(--transition);
+}
+
+.sidebar-logo {
+  padding: 20px 20px 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+.sidebar-logo h1 {
+  font-family: 'Lora', serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--amber-400);
+  letter-spacing: -0.02em;
+}
+
+.sidebar-logo p {
+  font-size: 0.65rem;
+  color: var(--navy-200);
+  margin-top: 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.nav-section {
+  padding: 12px 0 4px;
+}
+
+.nav-section-label {
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--navy-400);
+  padding: 0 16px 6px;
+  font-weight: 600;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px;
+  cursor: pointer;
+  color: var(--navy-200);
+  font-size: 0.83rem;
+  font-weight: 400;
+  border-left: 3px solid transparent;
+  transition: all var(--transition);
+  text-decoration: none;
+}
+
+.nav-item:hover {
+  background: rgba(255,255,255,0.06);
+  color: var(--white);
+}
+
+.nav-item.active {
+  background: rgba(251,191,36,0.1);
+  color: var(--amber-400);
+  border-left-color: var(--amber-500);
+  font-weight: 500;
+}
+
+.nav-icon {
+  width: 18px;
+  height: 18px;
+  opacity: 0.8;
+  flex-shrink: 0;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 14px 16px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  font-size: 0.68rem;
+  color: var(--navy-400);
+  text-align: center;
+  line-height: 1.5;
+}
+
+/* ============================================================ MAIN */
+#main {
+  margin-left: var(--sidebar-w);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ============================================================ TOPBAR */
+#topbar {
+  position: sticky;
+  top: 0;
+  height: var(--header-h);
+  background: rgba(250,250,247,0.95);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--gray-200);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  z-index: 50;
+}
+
+.topbar-title {
+  font-family: 'Lora', serif;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--navy-900);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 7px;
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  transition: all var(--transition);
+}
+
+.btn-primary {
+  background: var(--navy-700);
+  color: var(--white);
+}
+.btn-primary:hover { background: var(--navy-900); }
+
+.btn-amber {
+  background: var(--amber-500);
+  color: var(--navy-950);
+}
+.btn-amber:hover { background: var(--amber-600); color: var(--white); }
+
+.btn-outline {
+  background: transparent;
+  color: var(--navy-700);
+  border: 1.5px solid var(--gray-200);
+}
+.btn-outline:hover { border-color: var(--navy-400); color: var(--navy-900); }
+
+.btn-sm {
+  padding: 5px 10px;
+  font-size: 0.75rem;
+}
+
+/* ============================================================ CONTENT AREA */
+#content {
+  flex: 1;
+  padding: 24px;
+}
+
+/* ============================================================ SECTION PANELS */
+.section-panel {
+  display: none;
+}
+.section-panel.active {
+  display: block;
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================================ UPLOAD ZONE */
+#upload-zone {
+  background: var(--white);
+  border: 2.5px dashed var(--gray-200);
+  border-radius: 16px;
+  padding: 60px 40px;
+  text-align: center;
+  cursor: pointer;
+  transition: all var(--transition);
+  max-width: 700px;
+  margin: 40px auto;
+}
+#upload-zone:hover, #upload-zone.drag-over {
+  border-color: var(--amber-500);
+  background: var(--amber-50);
+}
+
+.upload-icon {
+  width: 64px;
+  height: 64px;
+  background: var(--navy-50);
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 20px;
+}
+
+.upload-title {
+  font-family: 'Lora', serif;
+  font-size: 1.4rem;
+  font-weight: 600;
+  color: var(--navy-900);
+  margin-bottom: 8px;
+}
+.upload-sub {
+  font-size: 0.85rem;
+  color: var(--gray-600);
+  margin-bottom: 24px;
+  line-height: 1.6;
+}
+.upload-hint {
+  font-size: 0.75rem;
+  color: var(--gray-400);
+  margin-top: 16px;
+}
+
+#file-input { display: none; }
+
+.sample-btn {
+  background: none;
+  border: 1.5px solid var(--teal-400);
+  color: var(--teal-600);
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  margin-top: 12px;
+  transition: all var(--transition);
+}
+.sample-btn:hover { background: var(--teal-100); }
+
+/* ============================================================ LOADING */
+#loading-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(7,13,26,0.7);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 16px;
+}
+#loading-overlay.show { display: flex; }
+
+.spinner {
+  width: 44px; height: 44px;
+  border: 4px solid rgba(255,255,255,0.1);
+  border-top-color: var(--amber-400);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loading-text { color: var(--white); font-size: 0.9rem; }
+
+/* ============================================================ SECTION HEADER */
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.section-title {
+  font-family: 'Lora', serif;
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--navy-900);
+}
+.section-sub {
+  font-size: 0.78rem;
+  color: var(--gray-600);
+  margin-top: 2px;
+}
+
+/* ============================================================ METRIC CARDS */
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.metric-card {
+  background: var(--white);
+  border-radius: var(--card-radius);
+  padding: 18px 16px 14px;
+  box-shadow: var(--shadow-sm);
+  border-top: 3px solid transparent;
+  position: relative;
+  overflow: hidden;
+  transition: transform var(--transition), box-shadow var(--transition);
+}
+.metric-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+.metric-card.navy { border-top-color: var(--navy-600); }
+.metric-card.amber { border-top-color: var(--amber-500); }
+.metric-card.teal  { border-top-color: var(--teal-600); }
+.metric-card.rose  { border-top-color: var(--rose-600); }
+.metric-card.green { border-top-color: var(--green-600); }
+
+.metric-label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gray-600);
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+.metric-value {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 1.65rem;
+  font-weight: 500;
+  color: var(--navy-900);
+  line-height: 1;
+}
+.metric-detail {
+  font-size: 0.72rem;
+  color: var(--gray-400);
+  margin-top: 5px;
+}
+
+.metric-icon {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  width: 28px;
+  height: 28px;
+  opacity: 0.15;
+}
+
+/* ============================================================ CHART CARDS */
+.chart-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.chart-grid-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.chart-card {
+  background: var(--white);
+  border-radius: var(--card-radius);
+  padding: 18px;
+  box-shadow: var(--shadow-sm);
+}
+.chart-card.full { grid-column: 1 / -1; }
+
+.chart-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.chart-card-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--navy-900);
+}
+.chart-card-sub {
+  font-size: 0.72rem;
+  color: var(--gray-400);
+  margin-top: 2px;
+}
+
+.chart-wrap {
+  position: relative;
+  width: 100%;
+}
+
+/* ============================================================ FILTER PANEL */
+#filter-panel {
+  background: var(--white);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--card-radius);
+  padding: 18px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.filter-group label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--gray-600);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 6px;
+}
+
+.filter-input, .filter-select {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1.5px solid var(--gray-200);
+  border-radius: 6px;
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 0.8rem;
+  color: var(--gray-800);
+  background: var(--white);
+  transition: border-color var(--transition);
+  outline: none;
+}
+.filter-input:focus, .filter-select:focus { border-color: var(--navy-400); }
+
+.range-display {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--navy-700);
+  text-align: center;
+  margin-top: 4px;
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--gray-200);
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  background: var(--navy-700);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+/* Toggle switch */
+.toggle-wrap { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.toggle {
+  position: relative;
+  width: 40px;
+  height: 22px;
+}
+.toggle input { opacity: 0; width: 0; height: 0; }
+.slider-toggle {
+  position: absolute;
+  inset: 0;
+  background: var(--gray-200);
+  border-radius: 11px;
+  cursor: pointer;
+  transition: background var(--transition);
+}
+.slider-toggle::before {
+  content: '';
+  position: absolute;
+  width: 16px; height: 16px;
+  left: 3px; bottom: 3px;
+  background: white;
+  border-radius: 50%;
+  transition: transform var(--transition);
+}
+.toggle input:checked + .slider-toggle { background: var(--navy-700); }
+.toggle input:checked + .slider-toggle::before { transform: translateX(18px); }
+.toggle-label { font-size: 0.8rem; color: var(--gray-600); }
+
+/* ============================================================ TABLE */
+.data-table-wrap {
+  background: var(--white);
+  border-radius: var(--card-radius);
+  overflow: auto;
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 16px;
+  max-height: 480px;
+}
+
+table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+thead { position: sticky; top: 0; z-index: 1; }
+th {
+  background: var(--navy-900);
+  color: var(--navy-100);
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 0.72rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--gray-100);
+  color: var(--gray-800);
+}
+tr:hover td { background: var(--navy-50); }
+td a { color: var(--navy-600); text-decoration: none; }
+td a:hover { text-decoration: underline; }
+
+/* ============================================================ BADGE */
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 100px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+.badge-green { background: var(--green-100); color: var(--green-600); }
+.badge-amber { background: var(--amber-100); color: var(--amber-600); }
+.badge-navy  { background: var(--navy-100);  color: var(--navy-600);  }
+.badge-rose  { background: var(--rose-100);  color: var(--rose-600);  }
+.badge-teal  { background: var(--teal-100);  color: var(--teal-600);  }
+
+/* ============================================================ COLLAB BARS */
+.collab-bar-wrap { margin-bottom: 10px; }
+.collab-bar-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--gray-600);
+  margin-bottom: 4px;
+}
+.collab-bar-outer {
+  height: 10px;
+  background: var(--gray-100);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.collab-bar-inner {
+  height: 100%;
+  border-radius: 5px;
+  transition: width 0.6s ease;
+}
+
+/* ============================================================ KEYWORD CLOUD */
+#keyword-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 0;
+  line-height: 1;
+}
+.kw-tag {
+  padding: 4px 10px;
+  border-radius: 100px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  cursor: default;
+  transition: transform var(--transition);
+}
+.kw-tag:hover { transform: scale(1.05); }
+
+/* ============================================================ NO DATA */
+.no-data {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--gray-400);
+  font-size: 0.85rem;
+}
+
+/* ============================================================ TOAST */
+#toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: var(--navy-900);
+  color: var(--white);
+  padding: 12px 18px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  box-shadow: var(--shadow-lg);
+  z-index: 999;
+  display: none;
+  max-width: 320px;
+}
+#toast.show { display: block; animation: slideUp 0.3s ease; }
+@keyframes slideUp {
+  from { transform: translateY(10px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+
+/* ============================================================ PROGRESS */
+#parse-progress {
+  height: 3px;
+  background: var(--amber-500);
+  position: fixed;
+  top: 0; left: 0;
+  width: 0;
+  transition: width 0.3s ease;
+  z-index: 300;
+}
+
+/* ============================================================ INFO ROW */
+.info-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.77rem;
+  color: var(--gray-600);
+  background: var(--navy-50);
+  padding: 8px 14px;
+  border-radius: 7px;
+  margin-bottom: 16px;
+}
+
+/* ============================================================ STAT TABLE */
+.stat-table {
+  width: 100%;
+  font-size: 0.8rem;
+}
+.stat-table td { padding: 7px 10px; border-bottom: 1px solid var(--gray-100); }
+.stat-table td:last-child { text-align: right; font-family: 'IBM Plex Mono', monospace; font-weight: 500; }
+
+/* ============================================================ SDG GRID */
+.sdg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+}
+.sdg-item {
+  background: var(--white);
+  border-radius: 8px;
+  padding: 10px 12px;
+  box-shadow: var(--shadow-sm);
+  text-align: center;
+}
+.sdg-num { font-size: 1.2rem; font-weight: 700; font-family: 'IBM Plex Mono', monospace; }
+.sdg-label { font-size: 0.68rem; color: var(--gray-600); margin-top: 3px; line-height: 1.3; }
+.sdg-count { font-size: 0.9rem; font-weight: 600; color: var(--navy-700); margin-top: 5px; }
+
+/* ============================================================ RESPONSIVENESS */
+@media (max-width: 1100px) {
+  .chart-grid-3 { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 768px) {
+  :root { --sidebar-w: 0px; }
+  #sidebar { transform: translateX(-240px); width: 240px; }
+  #sidebar.open { transform: translateX(0); }
+  .chart-grid-2, .chart-grid-3 { grid-template-columns: 1fr; }
+  .metric-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ============================================================ EXTRA */
+.text-mono { font-family: 'IBM Plex Mono', monospace; }
+.text-xs { font-size: 0.72rem; }
+.text-sm { font-size: 0.82rem; }
+.text-muted { color: var(--gray-400); }
+.mb-4 { margin-bottom: 16px; }
+.mb-5 { margin-bottom: 20px; }
+.mb-6 { margin-bottom: 24px; }
+
+/* Network canvas */
+#network-canvas { 
+  width: 100%; 
+  height: 340px; 
+  border-radius: 8px;
+  background: var(--navy-950);
+  cursor: grab;
+}
+#network-canvas:active { cursor: grabbing; }
+
+/* Tooltip */
+.custom-tooltip {
+  position: absolute;
+  background: var(--navy-950);
+  color: var(--white);
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  pointer-events: none;
+  z-index: 100;
+  white-space: nowrap;
+  box-shadow: var(--shadow-md);
+}
+</style>
+</head>
+<body>
+
+<!-- Progress bar -->
+<div id="parse-progress"></div>
+
+<!-- Loading overlay -->
+<div id="loading-overlay">
+  <div class="spinner"></div>
+  <div class="loading-text">Processing dataset…</div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- ============================================================ SIDEBAR -->
+<nav id="sidebar">
+  <div class="sidebar-logo">
+    <h1>ScientoBib</h1>
+    <p>Bibliometric Analysis Platform</p>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label">Data</div>
+    <div class="nav-item active" data-section="upload">
+      <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+      Upload Dataset
+    </div>
+    <div class="nav-item" data-section="overview">
+      <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+      Overview Metrics
+    </div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label">Analysis</div>
+    <div class="nav-item" data-section="yearly">
+      <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+      Year-wise Trends
+    </div>
+    <div class="nav-item" data-section="authors">
+      <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      Author Analysis
+    </div>
+    <div class="nav-item" data-section="journals">
+      <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+      Journal Analysis
+    </div>
+    <div class="nav-item" data-section="institutions">
+      <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+      Institutions
+    </div>
+    <div class="nav-item" data-section="countries">
+      <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064"/></svg>
+      Countries
+    </div>
+    <div class="nav-item" data-section="subjects">
+      <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
+      Subject Areas
+    </div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label">Impact & Access</div>
+    <div class="nav-item" data-section="impact">
+      <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+      Impact Analysis
+    </div>
+    <div class="nav-item" data-section="openaccess">
+      <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg>
+      Open Access
+    </div>
+    <div class="nav-item" data-section="sdg">
+      <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9"/></svg>
+      SDG Mapping
+    </div>
+    <div class="nav-item" data-section="keywords">
+      <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"/></svg>
+      Keywords
+    </div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label">Data</div>
+    <div class="nav-item" data-section="datatable">
+      <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+      Data Table
+    </div>
+  </div>
+
+  <div class="sidebar-footer">
+    ScientoBib v2.0<br/>
+    Scopus/SciVal Compatible<br/>
+    <span style="color:var(--amber-400)">●</span> No backend required
+  </div>
+</nav>
+
+<!-- ============================================================ MAIN -->
+<div id="main">
+
+  <!-- Topbar -->
+  <div id="topbar">
+    <div class="topbar-title" id="topbar-title">Upload Dataset</div>
+    <div class="topbar-actions">
+      <button class="btn btn-outline btn-sm" onclick="showFilterPanel()" id="filter-btn" style="display:none">
+        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
+        Filters
+      </button>
+      <button class="btn btn-outline btn-sm" onclick="exportCSV()" id="csv-btn" style="display:none">
+        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+        Export CSV
+      </button>
+      <button class="btn btn-amber btn-sm" onclick="generatePDF()" id="pdf-btn" style="display:none">
+        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        PDF Report
+      </button>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div id="content">
+
+    <!-- ==================== UPLOAD SECTION ==================== -->
+    <div class="section-panel active" id="section-upload">
+      <div id="upload-zone" onclick="document.getElementById('file-input').click()">
+        <div class="upload-icon">
+          <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="#4a6da7"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+        </div>
+        <div class="upload-title">Upload Scopus / SciVal CSV</div>
+        <div class="upload-sub">Drag & drop your exported CSV file here,<br/>or click to browse from your computer</div>
+        <button class="btn btn-primary" onclick="event.stopPropagation(); document.getElementById('file-input').click()">
+          Choose CSV File
+        </button>
+        <br/>
+        <button class="sample-btn" onclick="event.stopPropagation(); loadSampleData()">⚗ Load Sample Dataset</button>
+        <div class="upload-hint">Supports Scopus analytics export &amp; SciVal CSV · Max recommended: 50,000 rows<br/>Fields: Title, Authors, Year, Citations, DOI, FWCI, ASJC, SDG, Institutions, Countries…</div>
+      </div>
+      <input type="file" id="file-input" accept=".csv" onchange="handleFileUpload(this.files[0])"/>
+    </div>
+
+    <!-- ==================== FILTER PANEL (shared) ==================== -->
+    <div id="filter-panel" style="display:none">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <div style="font-weight:600;font-size:0.88rem;color:var(--navy-900)">🎛 Filter Panel</div>
+          <div class="text-xs text-muted">All charts update dynamically</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-outline btn-sm" onclick="resetFilters()">Reset All</button>
+          <button class="btn btn-primary btn-sm" onclick="applyFilters()">Apply Filters</button>
+        </div>
+      </div>
+      <div class="filter-grid">
+        <div class="filter-group">
+          <label>Year Range</label>
+          <input type="range" id="year-min" min="2000" max="2025" value="2000" oninput="updateYearDisplay()"/>
+          <input type="range" id="year-max" min="2000" max="2025" value="2025" oninput="updateYearDisplay()"/>
+          <div class="range-display" id="year-display">2000 – 2025</div>
+        </div>
+        <div class="filter-group">
+          <label>Min Citations</label>
+          <input type="range" id="cite-min" min="0" max="1000" value="0" oninput="updateCiteDisplay()"/>
+          <div class="range-display" id="cite-display">≥ 0 citations</div>
+        </div>
+        <div class="filter-group">
+          <label>Author Search</label>
+          <input type="text" class="filter-input" id="author-filter" placeholder="Author name…"/>
+        </div>
+        <div class="filter-group">
+          <label>Institution</label>
+          <input type="text" class="filter-input" id="institution-filter" placeholder="Institution name…"/>
+        </div>
+        <div class="filter-group">
+          <label>Country</label>
+          <input type="text" class="filter-input" id="country-filter" placeholder="Country name…"/>
+        </div>
+        <div class="filter-group">
+          <label>Subject (ASJC)</label>
+          <input type="text" class="filter-input" id="subject-filter" placeholder="e.g. Medicine…"/>
+        </div>
+        <div class="filter-group">
+          <label>Open Access Only</label>
+          <div class="toggle-wrap" style="margin-top:10px">
+            <label class="toggle"><input type="checkbox" id="oa-filter"><span class="slider-toggle"></span></label>
+            <span class="toggle-label">Only OA publications</span>
+          </div>
+        </div>
+        <div class="filter-group">
+          <label>Publication Type</label>
+          <select class="filter-select" id="pubtype-filter">
+            <option value="">All Types</option>
+            <option value="article">Article</option>
+            <option value="review">Review</option>
+            <option value="conference">Conference Paper</option>
+            <option value="book">Book Chapter</option>
+            <option value="letter">Letter</option>
+            <option value="editorial">Editorial</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== OVERVIEW SECTION ==================== -->
+    <div class="section-panel" id="section-overview">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Overview Metrics</div>
+          <div class="section-sub">Core bibliometric indicators for the filtered dataset</div>
+        </div>
+      </div>
+      <div class="metric-grid" id="overview-metrics"></div>
+
+      <div class="chart-grid-2">
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div>
+              <div class="chart-card-title">Citation Distribution</div>
+              <div class="chart-card-sub">Frequency of citation counts</div>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="downloadChart('citeDist-chart')">PNG</button>
+          </div>
+          <div class="chart-wrap" style="height:240px"><canvas id="citeDist-chart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div>
+              <div class="chart-card-title">Advanced Indices</div>
+              <div class="chart-card-sub">h-index, g-index, i10-index</div>
+            </div>
+          </div>
+          <div id="indices-display" style="padding:10px 0"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== YEARLY SECTION ==================== -->
+    <div class="section-panel" id="section-yearly">
+      <div class="section-header">
+        <div><div class="section-title">Year-wise Trends</div><div class="section-sub">Publication output and citation accumulation over time</div></div>
+      </div>
+      <div class="chart-card mb-5">
+        <div class="chart-card-header">
+          <div><div class="chart-card-title">Publications per Year</div><div class="chart-card-sub">Annual output with growth rate</div></div>
+          <button class="btn btn-outline btn-sm" onclick="downloadChart('yearly-pubs-chart')">PNG</button>
+        </div>
+        <div class="chart-wrap" style="height:280px"><canvas id="yearly-pubs-chart"></canvas></div>
+      </div>
+      <div class="chart-grid-2">
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div><div class="chart-card-title">Citations per Year</div></div>
+            <button class="btn btn-outline btn-sm" onclick="downloadChart('yearly-cites-chart')">PNG</button>
+          </div>
+          <div class="chart-wrap" style="height:240px"><canvas id="yearly-cites-chart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div><div class="chart-card-title">FWCI Trend</div><div class="chart-card-sub">Field-Weighted Citation Impact over years</div></div>
+            <button class="btn btn-outline btn-sm" onclick="downloadChart('yearly-fwci-chart')">PNG</button>
+          </div>
+          <div class="chart-wrap" style="height:240px"><canvas id="yearly-fwci-chart"></canvas></div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div><div class="chart-card-title">Year-wise Summary Table</div></div>
+        </div>
+        <div class="data-table-wrap" style="max-height:300px">
+          <table id="yearly-table">
+            <thead><tr><th>Year</th><th>Publications</th><th>Citations</th><th>Avg Citations</th><th>Avg FWCI</th><th>Growth Rate</th></tr></thead>
+            <tbody id="yearly-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== AUTHORS SECTION ==================== -->
+    <div class="section-panel" id="section-authors">
+      <div class="section-header">
+        <div><div class="section-title">Author Analysis</div><div class="section-sub">Productivity, impact, and collaboration patterns</div></div>
+      </div>
+      <div class="chart-grid-2">
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div><div class="chart-card-title">Top Authors by Publications</div></div>
+            <button class="btn btn-outline btn-sm" onclick="downloadChart('author-pubs-chart')">PNG</button>
+          </div>
+          <div class="chart-wrap" style="height:320px"><canvas id="author-pubs-chart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div><div class="chart-card-title">Top Authors by Citations</div></div>
+            <button class="btn btn-outline btn-sm" onclick="downloadChart('author-cites-chart')">PNG</button>
+          </div>
+          <div class="chart-wrap" style="height:320px"><canvas id="author-cites-chart"></canvas></div>
+        </div>
+      </div>
+      <div class="chart-grid-2">
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div><div class="chart-card-title">Collaboration Index</div><div class="chart-card-sub">Authors per paper distribution</div></div>
+            <button class="btn btn-outline btn-sm" onclick="downloadChart('collab-index-chart')">PNG</button>
+          </div>
+          <div class="chart-wrap" style="height:240px"><canvas id="collab-index-chart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div><div class="chart-card-title">Co-authorship Network</div><div class="chart-card-sub">Top 30 authors — node size = publications</div></div>
+          </div>
+          <canvas id="network-canvas"></canvas>
+          <div class="text-xs text-muted" style="margin-top:6px;text-align:center">Drag to pan · Colors indicate clusters</div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-header"><div class="chart-card-title">Author Detail Table (Top 50)</div></div>
+        <div class="data-table-wrap">
+          <table><thead><tr><th>#</th><th>Author</th><th>Publications</th><th>Citations</th><th>h-index</th><th>Avg FWCI</th></tr></thead>
+          <tbody id="author-tbody"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== JOURNALS SECTION ==================== -->
+    <div class="section-panel" id="section-journals">
+      <div class="section-header">
+        <div><div class="section-title">Journal Analysis</div><div class="section-sub">Publication venue performance and metrics</div></div>
+      </div>
+      <div class="chart-grid-2">
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div><div class="chart-card-title">Top Journals by Publications</div></div>
+            <button class="btn btn-outline btn-sm" onclick="downloadChart('journal-pubs-chart')">PNG</button>
+          </div>
+          <div class="chart-wrap" style="height:340px"><canvas id="journal-pubs-chart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div><div class="chart-card-title">CiteScore Distribution</div></div>
+            <button class="btn btn-outline btn-sm" onclick="downloadChart('citescore-chart')">PNG</button>
+          </div>
+          <div class="chart-wrap" style="height:340px"><canvas id="citescore-chart"></canvas></div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-header"><div class="chart-card-title">Journal Detail Table</div></div>
+        <div class="data-table-wrap">
+          <table><thead><tr><th>#</th><th>Journal</th><th>Publications</th><th>Citations</th><th>Avg CiteScore</th><th>Avg SJR</th><th>Avg SNIP</th></tr></thead>
+          <tbody id="journal-tbody"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== INSTITUTIONS SECTION ==================== -->
+    <div class="section-panel" id="section-institutions">
+      <div class="section-header">
+        <div><div class="section-title">Institution Analysis</div><div class="section-sub">Affiliated institutions and collaboration patterns</div></div>
+      </div>
+      <div class="chart-grid-2">
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div><div class="chart-card-title">Top Institutions</div></div>
+            <button class="btn btn-outline btn-sm" onclick="downloadChart('inst-chart')">PNG</button>
+          </div>
+          <div class="chart-wrap" style="height:340px"><canvas id="inst-chart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div><div class="chart-card-title">Collaboration Type</div><div class="chart-card-sub">Single / National / International</div></div>
+            <button class="btn btn-outline btn-sm" onclick="downloadChart('collab-type-chart')">PNG</button>
+          </div>
+          <div class="chart-wrap" style="height:220px; max-width:320px; margin:0 auto"><canvas id="collab-type-chart"></canvas></div>
+          <div id="collab-bars" style="padding:10px 0"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== COUNTRIES SECTION ==================== -->
+    <div class="section-panel" id="section-countries">
+      <div class="section-header">
+        <div><div class="section-title">Country Analysis</div><div class="section-sub">Geographic distribution of research output</div></div>
+      </div>
+      <div class="chart-card mb-5">
+        <div class="chart-card-header">
+          <div><div class="chart-card-title">Publications by Country (Top 30)</div></div>
+          <button class="btn btn-outline btn-sm" onclick="downloadChart('country-chart')">PNG</button>
+        </div>
+        <div class="chart-wrap" style="height:400px"><canvas id="country-chart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-header"><div class="chart-card-title">Country Detail Table</div></div>
+        <div class="data-table-wrap">
+          <table><thead><tr><th>#</th><th>Country</th><th>Publications</th><th>Citations</th><th>Avg FWCI</th><th>Intl. Collab %</th></tr></thead>
+          <tbody id="country-tbody"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SUBJECTS SECTION ==================== -->
+    <div class="section-panel" id="section-subjects">
+      <div class="section-header">
+        <div><div class="section-title">Subject Area Analysis</div><div class="section-sub">ASJC classification, QS/THE subject areas, Topic clusters</div></div>
+      </div>
+      <div class="chart-grid-2">
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div><div class="chart-card-title">ASJC Field Distribution</div></div>
+            <button class="btn btn-outline btn-sm" onclick="downloadChart('asjc-chart')">PNG</button>
+          </div>
+          <div class="chart-wrap" style="height:340px"><canvas id="asjc-chart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div><div class="chart-card-title">Topic Cluster Prominence</div></div>
+            <button class="btn btn-outline btn-sm" onclick="downloadChart('topic-chart')">PNG</button>
+          </div>
+          <div class="chart-wrap" style="height:340px"><canvas id="topic-chart"></canvas></div>
+        </div>
+      </div>
+      <div class="chart-grid-2">
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div><div class="chart-card-title">QS Subject Areas</div></div>
+            <button class="btn btn-outline btn-sm" onclick="downloadChart('qs-chart')">PNG</button>
+          </div>
+          <div class="chart-wrap" style="height:280px"><canvas id="qs-chart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div><div class="chart-card-title">THE Fields</div></div>
+            <button class="btn btn-outline btn-sm" onclick="downloadChart('the-chart')">PNG</button>
+          </div>
+          <div class="chart-wrap" style="height:280px"><canvas id="the-chart"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== IMPACT SECTION ==================== -->
+    <div class="section-panel" id="section-impact">
+      <div class="section-header">
+        <div><div class="section-title">Impact Analysis</div><div class="section-sub">Field-weighted and highly-cited paper analysis</div></div>
+      </div>
+      <div class="chart-grid-2">
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div><div class="chart-card-title">FWCI Distribution</div><div class="chart-card-sub">Field-Weighted Citation Impact histogram</div></div>
+            <button class="btn btn-outline btn-sm" onclick="downloadChart('fwci-dist-chart')">PNG</button>
+          </div>
+          <div class="chart-wrap" style="height:280px"><canvas id="fwci-dist-chart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div><div class="chart-card-title">Outputs in Top Percentiles</div></div>
+            <button class="btn btn-outline btn-sm" onclick="downloadChart('percentile-chart')">PNG</button>
+          </div>
+          <div class="chart-wrap" style="height:280px"><canvas id="percentile-chart"></canvas></div>
+        </div>
+      </div>
+      <div class="chart-card mb-5">
+        <div class="chart-card-header"><div class="chart-card-title">Highly Cited Papers (Top 1%, 5%, 10%)</div></div>
+        <div class="data-table-wrap">
+          <table><thead><tr><th>#</th><th>Title</th><th>Year</th><th>Journal</th><th>Citations</th><th>FWCI</th><th>DOI</th></tr></thead>
+          <tbody id="hcp-tbody"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== OPEN ACCESS SECTION ==================== -->
+    <div class="section-panel" id="section-openaccess">
+      <div class="section-header">
+        <div><div class="section-title">Open Access Analysis</div><div class="section-sub">OA vs. restricted publications and citation comparison</div></div>
+      </div>
+      <div class="chart-grid-2">
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div><div class="chart-card-title">OA Status Distribution</div></div>
+            <button class="btn btn-outline btn-sm" onclick="downloadChart('oa-pie-chart')">PNG</button>
+          </div>
+          <div class="chart-wrap" style="height:280px; max-width:320px; margin:0 auto"><canvas id="oa-pie-chart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div><div class="chart-card-title">OA vs. Non-OA Citation Comparison</div></div>
+            <button class="btn btn-outline btn-sm" onclick="downloadChart('oa-cites-chart')">PNG</button>
+          </div>
+          <div class="chart-wrap" style="height:280px"><canvas id="oa-cites-chart"></canvas></div>
+        </div>
+      </div>
+      <div class="metric-grid" id="oa-metrics" style="margin-top:16px"></div>
+    </div>
+
+    <!-- ==================== SDG SECTION ==================== -->
+    <div class="section-panel" id="section-sdg">
+      <div class="section-header">
+        <div><div class="section-title">SDG Mapping</div><div class="section-sub">Research aligned with UN Sustainable Development Goals</div></div>
+      </div>
+      <div class="chart-card mb-5">
+        <div class="chart-card-header">
+          <div><div class="chart-card-title">SDG Distribution</div></div>
+          <button class="btn btn-outline btn-sm" onclick="downloadChart('sdg-chart')">PNG</button>
+        </div>
+        <div class="chart-wrap" style="height:320px"><canvas id="sdg-chart"></canvas></div>
+      </div>
+      <div class="sdg-grid" id="sdg-grid"></div>
+    </div>
+
+    <!-- ==================== KEYWORDS SECTION ==================== -->
+    <div class="section-panel" id="section-keywords">
+      <div class="section-header">
+        <div><div class="section-title">Keyword Analysis</div><div class="section-sub">Extracted from titles and abstracts</div></div>
+      </div>
+      <div class="chart-grid-2">
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div><div class="chart-card-title">Top Keywords</div></div>
+            <button class="btn btn-outline btn-sm" onclick="downloadChart('kw-chart')">PNG</button>
+          </div>
+          <div class="chart-wrap" style="height:320px"><canvas id="kw-chart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div><div class="chart-card-title">Keyword Cloud</div></div>
+          </div>
+          <div id="keyword-cloud"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== DATA TABLE SECTION ==================== -->
+    <div class="section-panel" id="section-datatable">
+      <div class="section-header">
+        <div><div class="section-title">Publication Data Table</div><div class="section-sub" id="table-count">0 records</div></div>
+        <div style="display:flex;gap:8px">
+          <input type="text" class="filter-input" style="width:260px" id="table-search" placeholder="Search titles, authors, DOI…" oninput="renderDataTable()"/>
+        </div>
+      </div>
+      <div class="data-table-wrap" style="max-height:560px">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th><th>Title</th><th>Authors</th><th>Year</th><th>Journal</th>
+              <th>Citations</th><th>FWCI</th><th>OA</th><th>DOI</th>
+            </tr>
+          </thead>
+          <tbody id="data-tbody"></tbody>
+        </table>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px">
+        <div class="text-xs text-muted" id="pagination-info"></div>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-outline btn-sm" onclick="prevPage()">← Prev</button>
+          <button class="btn btn-outline btn-sm" onclick="nextPage()">Next →</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<script>
+/* ============================================================
+   SCIENTOBIB — MAIN APPLICATION JAVASCRIPT
+   ============================================================ */
+
+// ── Global State ──────────────────────────────────────────────
+let rawData = [];
+let filteredData = [];
+let charts = {};
+let dataLoaded = false;
+let tablePage = 0;
+const TABLE_PAGE_SIZE = 50;
+
+// Co-authorship network state
+let networkNodes = [], networkEdges = [], networkDragging = null, networkOffset = {x:0,y:0};
+
+// ── COLOUR PALETTES ────────────────────────────────────────────
+const PALETTE = {
+  navy: ['#162040','#1e2d56','#263871','#2e4590','#3654ae','#4066cc','#5478d4','#6a8fdc'],
+  mixed: ['#1e2d56','#d97706','#0d9488','#e11d48','#16a34a','#7c3aed','#dc2626','#0284c7','#c2410c','#065f46'],
+  amber: ['#fbbf24','#f59e0b','#d97706','#b45309','#92400e','#78350f'],
+  sequential: (n) => Array.from({length:n}, (_,i) => `hsl(${220 - i*12},${60-i*3}%,${45+i*4}%)`),
+};
+
+const chartDefaults = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: {
+      labels: { font: { family: 'IBM Plex Sans', size: 11 }, boxWidth: 12, padding: 12 }
+    },
+    tooltip: {
+      backgroundColor: '#070d1a',
+      titleFont: { family: 'IBM Plex Sans', size: 11 },
+      bodyFont: { family: 'IBM Plex Sans', size: 11 },
+      padding: 10,
+      cornerRadius: 6,
+    }
+  },
+  scales: {
+    x: { grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { font: { family: 'IBM Plex Sans', size: 10 } } },
+    y: { grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { font: { family: 'IBM Plex Sans', size: 10 } } },
+  }
+};
+
+// ── NAVIGATION ─────────────────────────────────────────────────
+const sectionNames = {
+  upload:'Upload Dataset', overview:'Overview Metrics', yearly:'Year-wise Trends',
+  authors:'Author Analysis', journals:'Journal Analysis', institutions:'Institutions',
+  countries:'Countries', subjects:'Subject Areas', impact:'Impact Analysis',
+  openaccess:'Open Access', sdg:'SDG Mapping', keywords:'Keywords', datatable:'Data Table'
+};
+
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    const sec = item.dataset.section;
+    if (!dataLoaded && sec !== 'upload') { showToast('⚠️ Please upload a CSV file first.'); return; }
+    navigateTo(sec);
+  });
+});
+
+function navigateTo(sec) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.querySelector(`[data-section="${sec}"]`)?.classList.add('active');
+  document.querySelectorAll('.section-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(`section-${sec}`)?.classList.add('active');
+  document.getElementById('topbar-title').textContent = sectionNames[sec] || sec;
+
+  const showActions = dataLoaded && sec !== 'upload';
+  document.getElementById('filter-btn').style.display = showActions ? '' : 'none';
+  document.getElementById('csv-btn').style.display = showActions ? '' : 'none';
+  document.getElementById('pdf-btn').style.display = showActions ? '' : 'none';
+  document.getElementById('filter-panel').style.display = showActions ? '' : 'none';
+
+  if (dataLoaded) {
+    switch(sec) {
+      case 'overview': renderOverview(); break;
+      case 'yearly': renderYearly(); break;
+      case 'authors': renderAuthors(); break;
+      case 'journals': renderJournals(); break;
+      case 'institutions': renderInstitutions(); break;
+      case 'countries': renderCountries(); break;
+      case 'subjects': renderSubjects(); break;
+      case 'impact': renderImpact(); break;
+      case 'openaccess': renderOpenAccess(); break;
+      case 'sdg': renderSDG(); break;
+      case 'keywords': renderKeywords(); break;
+      case 'datatable': renderDataTable(); break;
+    }
+  }
+}
+
+// ── DRAG-DROP ──────────────────────────────────────────────────
+const uploadZone = document.getElementById('upload-zone');
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file && file.name.endsWith('.csv')) handleFileUpload(file);
+  else showToast('⚠️ Please drop a CSV file.');
+});
+
+// ── FILE UPLOAD ────────────────────────────────────────────────
+function handleFileUpload(file) {
+  if (!file) return;
+  showLoading(true);
+  const progress = document.getElementById('parse-progress');
+  progress.style.width = '30%';
+
+  Papa.parse(file, {
+    header: true,
+    skipEmptyLines: true,
+    dynamicTyping: false,
+    worker: false,
+    complete: (result) => {
+      progress.style.width = '80%';
+      try {
+        rawData = cleanData(result.data);
+        filteredData = [...rawData];
+        dataLoaded = true;
+        setupFilters();
+        progress.style.width = '100%';
+        setTimeout(() => { progress.style.width = '0'; showLoading(false); navigateTo('overview'); }, 400);
+        showToast(`✅ Loaded ${rawData.length.toLocaleString()} records from ${file.name}`);
+      } catch(e) {
+        showLoading(false);
+        showToast('❌ Error parsing file: ' + e.message);
+        console.error(e);
+      }
+    },
+    error: (err) => { showLoading(false); showToast('❌ Parse error: ' + err.message); }
+  });
+}
+
+// ── DATA CLEANING ──────────────────────────────────────────────
+// A plain Scopus export uses different column names from a SciVal export.
+function fromScopus(row) {
+  if (!('Cited by' in row)) return row;
+  const list = v => String(v || '').split(';').map(x => x.trim()).filter(Boolean);
+  const authors = list(row['Authors']).map(a => a.replace(/,/g, ''));
+  const countries = new Set(), insts = new Set();
+  list(row['Affiliations']).forEach(a => {
+    const parts = a.split(',').map(p => p.trim()).filter(Boolean);
+    if (!parts.length) return;
+    countries.add(parts[parts.length - 1]);
+    const i = parts.find(p => /univ|college|institut|hospital|academy/i.test(p) && !/^(department|dept)/i.test(p));
+    if (i) insts.add(i);
+  });
+  return { ...row,
+    'Citations': row['Cited by'],
+    'Authors': authors.join('; '),
+    'Number of Authors': authors.length || 1,
+    'Scopus Source title': row['Source title'],
+    'Publication type': row['Document Type'],
+    'Country/Region': [...countries].join('; '),
+    'Number of Countries/Regions': countries.size || 1,
+    'Scopus Affiliation names': [...insts].join('; '),
+    'Number of Institutions': insts.size || 1
+  };
+}
+
+function cleanData(data) {
+  const isScopus = data.length && 'Cited by' in data[0];
+  let note = document.getElementById('scopus-note');
+  if (note) note.remove();
+  if (isScopus) {
+    note = document.createElement('div');
+    note.id = 'scopus-note';
+    note.textContent = 'Plain Scopus export: FWCI, views, CiteScore, SJR, SNIP, subject area and SDG are not in this file, so their zeros or blanks mean "no data". Use a SciVal export for those. Institution names are estimated from affiliations.';
+    note.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#fef3c7;color:#713f12;padding:8px 36px 8px 12px;border-radius:8px;font-size:12px;cursor:pointer';
+    note.title = 'Click to close';
+    note.onclick = () => note.remove();
+    document.body.appendChild(note);
+  }
+  data = data.map(fromScopus);
+  const seen = new Set();
+  return data.filter(row => {
+    // De-duplicate by DOI then EID
+    const key = (row['DOI'] || '') + '|' + (row['EID'] || '') + '|' + (row['Title'] || '');
+    const k = key.toLowerCase().trim();
+    if (!k || k === '||') return true;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  }).map(row => {
+    // Normalize numeric fields
+    const num = (v) => { const n = parseFloat(String(v).replace(/,/g,'')); return isNaN(n) ? 0 : n; };
+    return {
+      ...row,
+      _year: parseInt(row['Year']) || 0,
+      _citations: num(row['Citations']),
+      _views: num(row['Views']),
+      _fwci: num(row['Field-Weighted Citation Impact'] || row['FWCI (publication year)'] || 0),
+      _citescore: num(row['CiteScore (publication year)'] || 0),
+      _sjr: num(row['SJR (publication year)'] || 0),
+      _snip: num(row['SNIP (publication year)'] || 0),
+      _authors_n: num(row['Number of Authors'] || 1),
+      _countries_n: num(row['Number of Countries/Regions'] || 1),
+      _institutions_n: num(row['Number of Institutions'] || 1),
+      _oa: isOpenAccess(row),
+      _title: (row['Title'] || '').trim(),
+      _authors: (row['Authors'] || '').trim(),
+      _journal: (row['Scopus Source title'] || '').trim(),
+      _doi: (row['DOI'] || '').trim(),
+      _eid: (row['EID'] || '').trim(),
+      _pubtype: (row['Publication type'] || '').toLowerCase().trim(),
+      _asjc: (row['ASJC field name'] || row['ASJC code'] || '').trim(),
+      _topic: (row['Topic Cluster'] || '').trim(),
+      _sdg: (row['SDG'] || '').trim(),
+      _institutions: (row['Scopus Affiliation names'] || row['Institutions'] || '').trim(),
+      _country: (row['Country/Region'] || '').trim(),
+      _qs: (row['QS Subject area'] || '').trim(),
+      _the: (row['THE field'] || '').trim(),
+    };
+  }).filter(r => r._title);
+}
+
+function isOpenAccess(row) {
+  const v = String(row['Open Access'] || '').toLowerCase();
+  return v.includes('true') || v.includes('yes') || v.includes('gold') ||
+         v.includes('green') || v.includes('bronze') || v.includes('hybrid') || v === '1';
+}
+
+// ── SAMPLE DATA ────────────────────────────────────────────────
+function loadSampleData() {
+  showLoading(true);
+  setTimeout(() => {
+    const authors = ['Smith J','Patel A','Kumar R','Johnson M','Chen L','Williams B','Brown K','Davis S','Miller T','Wilson E'];
+    const journals = ['The Lancet','NEJM','JAMA','BMJ','Nature Medicine','PLOS ONE','Scientific Reports','BMC Medicine'];
+    const institutions = ['Harvard Medical School','Mayo Clinic','Johns Hopkins University','Stanford Medicine','Oxford University Hospitals'];
+    const countries = ['United States','United Kingdom','India','Germany','China','Australia','Canada','France','Netherlands','Japan'];
+    const asjcs = ['Medicine (miscellaneous)','Clinical Medicine','Pharmacology','Biochemistry','Public Health','Nursing','Surgery','Oncology'];
+    const sdgs = ['SDG 3 - Good Health and Well-being','SDG 2 - Zero Hunger','SDG 6 - Clean Water and Sanitation','SDG 4 - Quality Education'];
+    const topics = ['Cardiology Research','Oncology Genomics','Infectious Disease Control','Mental Health Interventions','Drug Discovery'];
+    const types = ['Article','Review','Conference Paper','Letter','Editorial'];
+    const oaTypes = ['Gold','Green','Bronze','false'];
+    const sample = [];
+    for (let i = 0; i < 500; i++) {
+      const year = 2010 + Math.floor(Math.random() * 15);
+      const nAuth = 1 + Math.floor(Math.random() * 12);
+      const authList = Array.from({length: Math.min(nAuth, 5)}, () => authors[Math.floor(Math.random()*authors.length)]).join(', ');
+      const cites = Math.max(0, Math.floor(Math.random() * 300 * Math.exp(-(2024-year)*0.1)));
+      const nCountries = 1 + Math.floor(Math.random() * 5);
+      const countryList = Array.from({length:Math.min(nCountries,3)}, () => countries[Math.floor(Math.random()*countries.length)]).filter((v,i,a)=>a.indexOf(v)===i).join('; ');
+      const instList = Array.from({length: Math.min(Math.floor(Math.random()*4)+1,3)}, () => institutions[Math.floor(Math.random()*institutions.length)]).filter((v,i,a)=>a.indexOf(v)===i).join('; ');
+      sample.push({
+        'Title': `Research on ${topics[Math.floor(Math.random()*topics.length)]} Study ${i+1}`,
+        'Authors': authList,
+        'Number of Authors': nAuth,
+        'Year': year,
+        'Scopus Source title': journals[Math.floor(Math.random()*journals.length)],
+        'Citations': cites,
+        'Views': cites * (5 + Math.floor(Math.random() * 20)),
+        'Field-Weighted Citation Impact': +(Math.random() * 4 + 0.1).toFixed(2),
+        'CiteScore (publication year)': +(Math.random() * 8 + 0.5).toFixed(1),
+        'SJR (publication year)': +(Math.random() * 3 + 0.1).toFixed(2),
+        'SNIP (publication year)': +(Math.random() * 2 + 0.2).toFixed(2),
+        'Open Access': oaTypes[Math.floor(Math.random()*oaTypes.length)],
+        'DOI': `10.1234/sample.${2000+i}`,
+        'EID': `2-s2.0-${80000000+i}`,
+        'Publication type': types[Math.floor(Math.random()*types.length)],
+        'Country/Region': countryList,
+        'Number of Countries/Regions': nCountries,
+        'Scopus Affiliation names': instList,
+        'Number of Institutions': Math.floor(Math.random()*4)+1,
+        'ASJC field name': asjcs[Math.floor(Math.random()*asjcs.length)],
+        'QS Subject area': ['Medicine','Life Sciences','Natural Sciences','Engineering','Social Sciences'][Math.floor(Math.random()*5)],
+        'THE field': ['Clinical and Health','Life Sciences','Physical Sciences','Engineering','Social Sciences'][Math.floor(Math.random()*5)],
+        'SDG': sdgs[Math.floor(Math.random()*sdgs.length)],
+        'Topic Cluster': topics[Math.floor(Math.random()*topics.length)],
+        'Abstract': `This study investigates ${topics[Math.floor(Math.random()*topics.length)].toLowerCase()} using advanced methods. Results show significant improvements in clinical outcomes. Patient cohort analysis demonstrates efficacy across diverse populations.`,
+        'Outputs in Top Citation Percentiles': Math.random() > 0.7 ? 1 : 0,
+        'Field-Weighted Outputs in Top Citation Percentiles': +(Math.random()).toFixed(2),
+      });
+    }
+    rawData = cleanData(sample);
+    filteredData = [...rawData];
+    dataLoaded = true;
+    setupFilters();
+    showLoading(false);
+    navigateTo('overview');
+    showToast(`✅ Sample dataset loaded: ${rawData.length} publications`);
+  }, 500);
+}
+
+// ── FILTER SETUP ───────────────────────────────────────────────
+function setupFilters() {
+  const years = rawData.map(r => r._year).filter(y => y > 1900 && y < 2100);
+  const minY = Math.min(...years), maxY = Math.max(...years);
+  const maxC = Math.min(Math.max(...rawData.map(r => r._citations)), 5000);
+
+  const yMin = document.getElementById('year-min');
+  const yMax = document.getElementById('year-max');
+  yMin.min = yMax.min = minY;
+  yMin.max = yMax.max = maxY;
+  yMin.value = minY; yMax.value = maxY;
+
+  document.getElementById('cite-min').max = maxC;
+  document.getElementById('cite-min').value = 0;
+
+  updateYearDisplay(); updateCiteDisplay();
+}
+
+function updateYearDisplay() {
+  const a = +document.getElementById('year-min').value;
+  const b = +document.getElementById('year-max').value;
+  document.getElementById('year-display').textContent = `${Math.min(a,b)} – ${Math.max(a,b)}`;
+}
+function updateCiteDisplay() {
+  document.getElementById('cite-display').textContent = `≥ ${document.getElementById('cite-min').value} citations`;
+}
+
+function applyFilters() {
+  const yMin = Math.min(+document.getElementById('year-min').value, +document.getElementById('year-max').value);
+  const yMax = Math.max(+document.getElementById('year-min').value, +document.getElementById('year-max').value);
+  const cMin = +document.getElementById('cite-min').value;
+  const authF = document.getElementById('author-filter').value.toLowerCase();
+  const instF = document.getElementById('institution-filter').value.toLowerCase();
+  const ctryF = document.getElementById('country-filter').value.toLowerCase();
+  const subjF = document.getElementById('subject-filter').value.toLowerCase();
+  const oaOnly = document.getElementById('oa-filter').checked;
+  const ptF = document.getElementById('pubtype-filter').value.toLowerCase();
+
+  filteredData = rawData.filter(r => {
+    if (r._year && (r._year < yMin || r._year > yMax)) return false;
+    if (r._citations < cMin) return false;
+    if (authF && !r._authors.toLowerCase().includes(authF)) return false;
+    if (instF && !r._institutions.toLowerCase().includes(instF)) return false;
+    if (ctryF && !r._country.toLowerCase().includes(ctryF)) return false;
+    if (subjF && !r._asjc.toLowerCase().includes(subjF)) return false;
+    if (oaOnly && !r._oa) return false;
+    if (ptF && !r._pubtype.includes(ptF)) return false;
+    return true;
+  });
+
+  showToast(`🔍 ${filteredData.length.toLocaleString()} records match filters`);
+  const active = document.querySelector('.nav-item.active')?.dataset.section;
+  if (active) navigateTo(active);
+}
+
+function resetFilters() {
+  setupFilters();
+  document.getElementById('author-filter').value = '';
+  document.getElementById('institution-filter').value = '';
+  document.getElementById('country-filter').value = '';
+  document.getElementById('subject-filter').value = '';
+  document.getElementById('oa-filter').checked = false;
+  document.getElementById('pubtype-filter').value = '';
+  filteredData = [...rawData];
+  showToast('✅ Filters reset');
+  const active = document.querySelector('.nav-item.active')?.dataset.section;
+  if (active) navigateTo(active);
+}
+
+function showFilterPanel() {
+  const fp = document.getElementById('filter-panel');
+  fp.style.display = fp.style.display === 'none' ? '' : 'none';
+}
+
+// ── INDEX CALCULATIONS ─────────────────────────────────────────
+function calcHIndex(citations) {
+  const sorted = [...citations].sort((a,b) => b-a);
+  let h = 0;
+  for (let i = 0; i < sorted.length; i++) {
+    if (sorted[i] >= i+1) h = i+1; else break;
+  }
+  return h;
+}
+
+function calcGIndex(citations) {
+  const sorted = [...citations].sort((a,b) => b-a);
+  let g = 0, cumSum = 0;
+  for (let i = 0; i < sorted.length; i++) {
+    cumSum += sorted[i];
+    if (cumSum >= (i+1)*(i+1)) g = i+1; else break;
+  }
+  return g;
+}
+
+function calcI10Index(citations) {
+  return citations.filter(c => c >= 10).length;
+}
+
+// ── CHART HELPER ───────────────────────────────────────────────
+function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
+
+function createBar(id, labels, data, label, color='#1e2d56', horizontal=false, {labelColors}={}) {
+  destroyChart(id);
+  const ctx = document.getElementById(id)?.getContext('2d');
+  if (!ctx) return;
+  charts[id] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ label, data, backgroundColor: labelColors || color, borderRadius: 5, borderSkipped: false }]
+    },
+    options: {
+      ...chartDefaults,
+      indexAxis: horizontal ? 'y' : 'x',
+      plugins: { ...chartDefaults.plugins, legend: { display: false } },
+      scales: horizontal
+        ? { x: { grid:{color:'rgba(0,0,0,0.05)'}, ticks:{font:{family:'IBM Plex Sans',size:10}} },
+            y: { grid:{display:false}, ticks:{font:{family:'IBM Plex Sans',size:10}} } }
+        : chartDefaults.scales
+    }
+  });
+}
+
+function createLine(id, labels, datasets) {
+  destroyChart(id);
+  const ctx = document.getElementById(id)?.getContext('2d');
+  if (!ctx) return;
+  charts[id] = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      ...chartDefaults,
+      plugins: { ...chartDefaults.plugins },
+      elements: { line: { tension: 0.4 }, point: { radius: 3 } }
+    }
+  });
+}
+
+function createDoughnut(id, labels, data, colors) {
+  destroyChart(id);
+  const ctx = document.getElementById(id)?.getContext('2d');
+  if (!ctx) return;
+  charts[id] = new Chart(ctx, {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 2, borderColor:'#fff' }] },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position:'bottom', labels:{font:{family:'IBM Plex Sans',size:10}, boxWidth:10, padding:10} },
+        tooltip: chartDefaults.plugins.tooltip
+      },
+      cutout: '55%'
+    }
+  });
+}
+
+// ── OVERVIEW ───────────────────────────────────────────────────
+function renderOverview() {
+  const d = filteredData;
+  const citations = d.map(r => r._citations);
+  const totalPubs = d.length;
+  const totalCites = citations.reduce((a,b) => a+b, 0);
+  const avgCites = totalPubs ? (totalCites / totalPubs).toFixed(1) : 0;
+  const h = calcHIndex(citations);
+  const g = calcGIndex(citations);
+  const i10 = calcI10Index(citations);
+  const avgFwci = totalPubs ? (d.reduce((a,r)=>a+r._fwci,0)/totalPubs).toFixed(2) : 0;
+  const totalViews = d.reduce((a,r)=>a+r._views,0);
+  const oaCount = d.filter(r=>r._oa).length;
+  const collabIdx = totalPubs ? (d.reduce((a,r)=>a+r._authors_n,0)/totalPubs).toFixed(1) : 0;
+
+  const metrics = [
+    {label:'Total Publications',value:totalPubs.toLocaleString(),detail:'After deduplication',color:'navy'},
+    {label:'Total Citations',value:totalCites.toLocaleString(),detail:'All publications',color:'amber'},
+    {label:'Avg Citations/Paper',value:avgCites,detail:'Mean citation count',color:'teal'},
+    {label:'h-index',value:h,detail:'Hirsch index',color:'rose'},
+    {label:'g-index',value:g,detail:'Egghe g-index',color:'navy'},
+    {label:'i10-index',value:i10,detail:'Papers ≥ 10 citations',color:'amber'},
+    {label:'Avg FWCI',value:avgFwci,detail:'Field-Weighted CI mean',color:'teal'},
+    {label:'Total Views',value:totalViews.toLocaleString(),detail:'Across all papers',color:'navy'},
+    {label:'Open Access',value:oaCount.toLocaleString(),detail:`${totalPubs?((oaCount/totalPubs)*100).toFixed(0):0}% of total`,color:'green'},
+    {label:'Collab. Index',value:collabIdx,detail:'Avg authors per paper',color:'amber'},
+  ];
+
+  document.getElementById('overview-metrics').innerHTML = metrics.map(m => `
+    <div class="metric-card ${m.color}">
+      <div class="metric-label">${m.label}</div>
+      <div class="metric-value">${m.value}</div>
+      <div class="metric-detail">${m.detail}</div>
+    </div>
+  `).join('');
+
+  // Citation distribution histogram
+  const bins = [0,1,5,10,25,50,100,200,500,1000];
+  const binLabels = ['0','1-4','5-9','10-24','25-49','50-99','100-199','200-499','500-999','1000+'];
+  const binCounts = Array(binLabels.length).fill(0);
+  citations.forEach(c => {
+    let bi = 0;
+    for (let i = 0; i < bins.length; i++) { if (c >= bins[i]) bi = i; else break; }
+    binCounts[bi]++;
+  });
+  createBar('citeDist-chart', binLabels, binCounts, 'Publications', PALETTE.sequential(binLabels.length), false, {labelColors: PALETTE.sequential(binLabels.length)});
+
+  // Indices display
+  const maxH = Math.max(h, g, i10, 1);
+  document.getElementById('indices-display').innerHTML = `
+    <table class="stat-table">
+      <tr><td>h-index</td><td><b>${h}</b></td></tr>
+      <tr><td>g-index</td><td><b>${g}</b></td></tr>
+      <tr><td>i10-index</td><td><b>${i10}</b></td></tr>
+      <tr><td>Total Publications</td><td><b>${totalPubs.toLocaleString()}</b></td></tr>
+      <tr><td>Total Citations</td><td><b>${totalCites.toLocaleString()}</b></td></tr>
+      <tr><td>Avg Citations/Paper</td><td><b>${avgCites}</b></td></tr>
+      <tr><td>Avg FWCI</td><td><b>${avgFwci}</b> <span class="text-xs text-muted">(>1 = above field avg)</span></td></tr>
+      <tr><td>Collaboration Index</td><td><b>${collabIdx}</b> authors/paper</td></tr>
+      <tr><td>Open Access Rate</td><td><b>${totalPubs?((oaCount/totalPubs)*100).toFixed(1):0}%</b></td></tr>
+      <tr><td>Intl. Collab Rate</td><td><b>${totalPubs?((filteredData.filter(r=>r._countries_n>1).length/totalPubs)*100).toFixed(1):0}%</b></td></tr>
+    </table>
+  `;
+}
+
+// ── YEARLY ────────────────────────────────────────────────────
+function renderYearly() {
+  const yearMap = {};
+  filteredData.forEach(r => {
+    const y = r._year;
+    if (!y || y < 1950 || y > 2100) return;
+    if (!yearMap[y]) yearMap[y] = {pubs:0,cites:0,fwciSum:0,fwciN:0};
+    yearMap[y].pubs++;
+    yearMap[y].cites += r._citations;
+    if (r._fwci > 0) { yearMap[y].fwciSum += r._fwci; yearMap[y].fwciN++; }
+  });
+  const years = Object.keys(yearMap).map(Number).sort((a,b)=>a-b);
+  const pubs  = years.map(y => yearMap[y].pubs);
+  const cites = years.map(y => yearMap[y].cites);
+  const fwci  = years.map(y => yearMap[y].fwciN ? (yearMap[y].fwciSum/yearMap[y].fwciN).toFixed(2) : 0);
+
+  createBar('yearly-pubs-chart', years, pubs, 'Publications', '#1e2d56');
+
+  createLine('yearly-cites-chart', years, [{
+    label: 'Total Citations',
+    data: cites,
+    borderColor: '#d97706',
+    backgroundColor: 'rgba(217,119,6,0.1)',
+    fill: true,
+    borderWidth: 2,
+  }]);
+
+  createLine('yearly-fwci-chart', years, [{
+    label: 'Avg FWCI',
+    data: fwci,
+    borderColor: '#0d9488',
+    backgroundColor: 'rgba(13,148,136,0.1)',
+    fill: true,
+    borderWidth: 2,
+  },{
+    label: 'FWCI = 1 (field avg)',
+    data: years.map(()=>1),
+    borderColor: '#e11d48',
+    borderDash: [6,4],
+    borderWidth: 1.5,
+    pointRadius: 0,
+    fill: false,
+  }]);
+
+  // Table
+  const tbody = document.getElementById('yearly-tbody');
+  tbody.innerHTML = years.map((y,i) => {
+    const d = yearMap[y];
+    const growth = i > 0 ? (((d.pubs - yearMap[years[i-1]].pubs) / Math.max(yearMap[years[i-1]].pubs,1))*100).toFixed(0) : '—';
+    const avgC = (d.cites / d.pubs).toFixed(1);
+    const avgFwci = d.fwciN ? (d.fwciSum/d.fwciN).toFixed(2) : '—';
+    const growthBadge = growth === '—' ? '—'
+      : +growth >= 0
+        ? `<span class="badge badge-green">+${growth}%</span>`
+        : `<span class="badge badge-rose">${growth}%</span>`;
+    return `<tr>
+      <td>${y}</td><td>${d.pubs.toLocaleString()}</td>
+      <td>${d.cites.toLocaleString()}</td><td>${avgC}</td>
+      <td>${avgFwci}</td><td>${growthBadge}</td>
+    </tr>`;
+  }).reverse().join('');
+}
+
+// ── AUTHORS ───────────────────────────────────────────────────
+function renderAuthors() {
+  const authorMap = {};
+  filteredData.forEach(r => {
+    const authors = r._authors.split(/[,;]/).map(a => a.trim()).filter(Boolean);
+    authors.forEach(a => {
+      if (!a || a.length < 2) return;
+      if (!authorMap[a]) authorMap[a] = {pubs:0, cites:0, fwciSum:0, fwciN:0, papers:[]};
+      authorMap[a].pubs++;
+      authorMap[a].cites += r._citations;
+      if (r._fwci > 0) { authorMap[a].fwciSum += r._fwci; authorMap[a].fwciN++; }
+      authorMap[a].papers.push(r._citations);
+    });
+  });
+
+  const sorted = Object.entries(authorMap).sort((a,b)=>b[1].pubs-a[1].pubs).slice(0,50);
+  const top20pubs = sorted.slice(0,20);
+  const top20cites = Object.entries(authorMap).sort((a,b)=>b[1].cites-a[1].cites).slice(0,20);
+
+  createBar('author-pubs-chart', top20pubs.map(([n])=>n), top20pubs.map(([,v])=>v.pubs),
+    'Publications', PALETTE.sequential(20), true, {labelColors: PALETTE.sequential(20)});
+  createBar('author-cites-chart', top20cites.map(([n])=>n), top20cites.map(([,v])=>v.cites),
+    'Citations', PALETTE.sequential(20).map((_,i)=>`hsl(${35+i*3},80%,${45+i*2}%)`), true);
+
+  // Collaboration Index distribution
+  const nAuthBuckets = {};
+  filteredData.forEach(r => {
+    const n = Math.min(r._authors_n, 20);
+    nAuthBuckets[n] = (nAuthBuckets[n]||0)+1;
+  });
+  const bKeys = Object.keys(nAuthBuckets).map(Number).sort((a,b)=>a-b);
+  createBar('collab-index-chart', bKeys.map(k=>k>=20?'20+':String(k)), bKeys.map(k=>nAuthBuckets[k]),
+    'Papers', '#263871');
+
+  // Author table
+  document.getElementById('author-tbody').innerHTML = sorted.slice(0,50).map(([name,v],i) => {
+    const h = calcHIndex(v.papers);
+    const avgFwci = v.fwciN ? (v.fwciSum/v.fwciN).toFixed(2) : '—';
+    return `<tr>
+      <td>${i+1}</td><td>${name}</td><td>${v.pubs}</td>
+      <td>${v.cites.toLocaleString()}</td><td>${h}</td><td>${avgFwci}</td>
+    </tr>`;
+  }).join('');
+
+  // Co-authorship network
+  drawNetwork(sorted.slice(0,30).map(([name,v])=>({name, pubs:v.pubs, cites:v.cites})));
+}
+
+// ── COAUTHORSHIP NETWORK ───────────────────────────────────────
+function drawNetwork(topAuthors) {
+  const canvas = document.getElementById('network-canvas');
+  if (!canvas) return;
+  const W = canvas.offsetWidth || 600;
+  const H = 340;
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  const names = topAuthors.map(a=>a.name);
+  // Edges: authors appearing in same paper
+  const edgeMap = {};
+  filteredData.forEach(r => {
+    const auths = r._authors.split(/[,;]/).map(a=>a.trim()).filter(a=>names.includes(a));
+    for (let i=0;i<auths.length;i++) for (let j=i+1;j<auths.length;j++) {
+      const k = [auths[i],auths[j]].sort().join('||');
+      edgeMap[k] = (edgeMap[k]||0)+1;
+    }
+  });
+
+  // Force-directed layout
+  const nodes = topAuthors.map((a,i)=>({
+    id:i, name:a.name, pubs:a.pubs,
+    x: W/2 + (Math.cos(i/30*2*Math.PI)*W*0.35),
+    y: H/2 + (Math.sin(i/30*2*Math.PI)*H*0.38),
+    vx:0, vy:0,
+    color: `hsl(${i*25},65%,55%)`
+  }));
+  const edges = Object.entries(edgeMap).map(([k,w])=>{
+    const [a,b] = k.split('||');
+    const si=names.indexOf(a), ti=names.indexOf(b);
+    return si>=0&&ti>=0?{s:si,t:ti,w}:null;
+  }).filter(Boolean);
+
+  // Simple spring simulation
+  for (let iter=0; iter<120; iter++) {
+    nodes.forEach(n=>{n.vx=0;n.vy=0;});
+    // Repulsion
+    for (let i=0;i<nodes.length;i++) for (let j=i+1;j<nodes.length;j++) {
+      const dx=nodes[j].x-nodes[i].x, dy=nodes[j].y-nodes[i].y;
+      const d=Math.max(Math.sqrt(dx*dx+dy*dy),1);
+      const f=3000/(d*d);
+      nodes[i].vx-=f*dx/d; nodes[i].vy-=f*dy/d;
+      nodes[j].vx+=f*dx/d; nodes[j].vy+=f*dy/d;
+    }
+    // Attraction along edges
+    edges.forEach(e=>{
+      const n1=nodes[e.s],n2=nodes[e.t];
+      const dx=n2.x-n1.x,dy=n2.y-n1.y;
+      const d=Math.max(Math.sqrt(dx*dx+dy*dy),1);
+      const f=d*0.05;
+      n1.vx+=f*dx/d; n1.vy+=f*dy/d;
+      n2.vx-=f*dx/d; n2.vy-=f*dy/d;
+    });
+    // Center gravity
+    nodes.forEach(n=>{
+      n.vx+=(W/2-n.x)*0.02; n.vy+=(H/2-n.y)*0.02;
+      n.x+=n.vx; n.y+=n.vy;
+      n.x=Math.max(30,Math.min(W-30,n.x));
+      n.y=Math.max(20,Math.min(H-20,n.y));
+    });
+  }
+
+  networkNodes=nodes; networkEdges=edges;
+
+  function draw() {
+    ctx.clearRect(0,0,W,H);
+    // Background
+    ctx.fillStyle='#070d1a'; ctx.fillRect(0,0,W,H);
+    // Edges
+    edges.forEach(e=>{
+      const n1=nodes[e.s],n2=nodes[e.t];
+      ctx.beginPath(); ctx.moveTo(n1.x,n1.y); ctx.lineTo(n2.x,n2.y);
+      ctx.strokeStyle=`rgba(255,255,255,${Math.min(0.4,e.w*0.1)})`;
+      ctx.lineWidth=Math.min(e.w,4)*0.5;
+      ctx.stroke();
+    });
+    // Nodes
+    nodes.forEach(n=>{
+      const r=Math.max(6,Math.min(n.pubs*2,22));
+      ctx.beginPath(); ctx.arc(n.x,n.y,r,0,Math.PI*2);
+      ctx.fillStyle=n.color; ctx.fill();
+      ctx.strokeStyle='rgba(255,255,255,0.3)'; ctx.lineWidth=1; ctx.stroke();
+      // Label
+      ctx.fillStyle='rgba(255,255,255,0.85)';
+      ctx.font=`${9+Math.min(n.pubs,4)*0.5}px IBM Plex Sans`;
+      ctx.textAlign='center';
+      const shortName = n.name.split(' ').pop();
+      ctx.fillText(shortName, n.x, n.y+r+11);
+    });
+  }
+  draw();
+}
+
+// ── JOURNALS ──────────────────────────────────────────────────
+function renderJournals() {
+  const jMap = {};
+  filteredData.forEach(r => {
+    const j = r._journal || 'Unknown';
+    if (!jMap[j]) jMap[j]={pubs:0,cites:0,csSum:0,csN:0,sjrSum:0,sjrN:0,snipSum:0,snipN:0};
+    jMap[j].pubs++;
+    jMap[j].cites+=r._citations;
+    if (r._citescore>0){jMap[j].csSum+=r._citescore;jMap[j].csN++;}
+    if (r._sjr>0){jMap[j].sjrSum+=r._sjr;jMap[j].sjrN++;}
+    if (r._snip>0){jMap[j].snipSum+=r._snip;jMap[j].snipN++;}
+  });
+
+  const sorted = Object.entries(jMap).filter(([j])=>j!=='Unknown').sort((a,b)=>b[1].pubs-a[1].pubs);
+  const top20 = sorted.slice(0,20);
+  createBar('journal-pubs-chart', top20.map(([j])=>j.length>35?j.slice(0,35)+'…':j),
+    top20.map(([,v])=>v.pubs), 'Publications', '#1e2d56', true, {labelColors: PALETTE.sequential(20)});
+
+  // CiteScore histogram
+  const cs = filteredData.map(r=>r._citescore).filter(c=>c>0);
+  const csBins=['0-1','1-2','2-3','3-5','5-8','8-12','12+'];
+  const csCount=[0,0,0,0,0,0,0];
+  cs.forEach(c=>{
+    if(c<1)csCount[0]++; else if(c<2)csCount[1]++; else if(c<3)csCount[2]++;
+    else if(c<5)csCount[3]++; else if(c<8)csCount[4]++; else if(c<12)csCount[5]++; else csCount[6]++;
+  });
+  createBar('citescore-chart', csBins, csCount, 'Journals', '#d97706');
+
+  document.getElementById('journal-tbody').innerHTML = sorted.slice(0,50).map(([j,v],i)=>`
+    <tr>
+      <td>${i+1}</td><td>${j}</td><td>${v.pubs}</td><td>${v.cites.toLocaleString()}</td>
+      <td>${v.csN?(v.csSum/v.csN).toFixed(1):'—'}</td>
+      <td>${v.sjrN?(v.sjrSum/v.sjrN).toFixed(2):'—'}</td>
+      <td>${v.snipN?(v.snipSum/v.snipN).toFixed(2):'—'}</td>
+    </tr>`).join('');
+}
+
+// ── INSTITUTIONS ──────────────────────────────────────────────
+function renderInstitutions() {
+  const instMap = {};
+  let single=0, national=0, international=0;
+
+  filteredData.forEach(r => {
+    const insts = r._institutions.split(/[;|]/).map(i=>i.trim()).filter(Boolean);
+    insts.forEach(inst => {
+      if (!inst) return;
+      if (!instMap[inst]) instMap[inst]={pubs:0,cites:0};
+      instMap[inst].pubs++;
+      instMap[inst].cites+=r._citations;
+    });
+    if (r._countries_n <= 1 && r._institutions_n <= 1) single++;
+    else if (r._countries_n <= 1) national++;
+    else international++;
+  });
+
+  const sorted = Object.entries(instMap).sort((a,b)=>b[1].pubs-a[1].pubs).slice(0,20);
+  createBar('inst-chart', sorted.map(([n])=>n.length>45?n.slice(0,45)+'…':n),
+    sorted.map(([,v])=>v.pubs), 'Publications', '#162040', true, {labelColors: PALETTE.sequential(20)});
+
+  const total = filteredData.length || 1;
+  createDoughnut('collab-type-chart',
+    ['Single Institution','National Collaboration','International Collaboration'],
+    [single, national, international],
+    ['#263871','#d97706','#0d9488']
+  );
+
+  const bars = [
+    {label:'Single Institution', val:single, pct:(single/total*100).toFixed(1), color:'#263871'},
+    {label:'National Collaboration', val:national, pct:(national/total*100).toFixed(1), color:'#d97706'},
+    {label:'International Collaboration', val:international, pct:(international/total*100).toFixed(1), color:'#0d9488'},
+  ];
+  document.getElementById('collab-bars').innerHTML = bars.map(b=>`
+    <div class="collab-bar-wrap">
+      <div class="collab-bar-label"><span>${b.label}</span><span>${b.val.toLocaleString()} (${b.pct}%)</span></div>
+      <div class="collab-bar-outer"><div class="collab-bar-inner" style="width:${b.pct}%;background:${b.color}"></div></div>
+    </div>`).join('');
+}
+
+// ── COUNTRIES ─────────────────────────────────────────────────
+function renderCountries() {
+  const cMap = {};
+  filteredData.forEach(r => {
+    const countries = r._country.split(/[;,|]/).map(c=>c.trim()).filter(Boolean);
+    const isIntl = countries.length > 1;
+    countries.forEach(c => {
+      if (!c) return;
+      if (!cMap[c]) cMap[c]={pubs:0,cites:0,fwciSum:0,fwciN:0,intl:0};
+      cMap[c].pubs++;
+      cMap[c].cites+=r._citations;
+      if (r._fwci>0){cMap[c].fwciSum+=r._fwci;cMap[c].fwciN++;}
+      if (isIntl) cMap[c].intl++;
+    });
+  });
+
+  const sorted = Object.entries(cMap).sort((a,b)=>b[1].pubs-a[1].pubs);
+  const top30 = sorted.slice(0,30);
+
+  createBar('country-chart', top30.map(([c])=>c), top30.map(([,v])=>v.pubs),
+    'Publications', '#162040', false, {labelColors: PALETTE.sequential(30)});
+
+  document.getElementById('country-tbody').innerHTML = sorted.slice(0,50).map(([c,v],i)=>{
+    const avgFwci = v.fwciN?(v.fwciSum/v.fwciN).toFixed(2):'—';
+    const intlPct = v.pubs?(v.intl/v.pubs*100).toFixed(0):'0';
+    return `<tr>
+      <td>${i+1}</td><td>${c}</td><td>${v.pubs.toLocaleString()}</td>
+      <td>${v.cites.toLocaleString()}</td><td>${avgFwci}</td><td>${intlPct}%</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── SUBJECTS ──────────────────────────────────────────────────
+function renderSubjects() {
+  const asjcMap={}, topicMap={}, qsMap={}, theMap={};
+  filteredData.forEach(r=>{
+    const a=r._asjc; if(a){const k=a.split(/[;|]/)[0].trim();if(k){asjcMap[k]=(asjcMap[k]||0)+1;}}
+    const t=r._topic; if(t){const k=t.split(';')[0].trim();if(k){topicMap[k]=(topicMap[k]||0)+1;}}
+    const q=r._qs; if(q){const k=q.split(/[;|]/)[0].trim();if(k){qsMap[k]=(qsMap[k]||0)+1;}}
+    const th=r._the; if(th){const k=th.split(/[;|]/)[0].trim();if(k){theMap[k]=(theMap[k]||0)+1;}}
+  });
+
+  const asjcSorted=Object.entries(asjcMap).sort((a,b)=>b[1]-a[1]).slice(0,20);
+  createBar('asjc-chart', asjcSorted.map(([k])=>k.length>40?k.slice(0,40)+'…':k),
+    asjcSorted.map(([,v])=>v), 'Publications', '#1e2d56', true, {labelColors:PALETTE.sequential(20)});
+
+  const topicSorted=Object.entries(topicMap).sort((a,b)=>b[1]-a[1]).slice(0,20);
+  createBar('topic-chart', topicSorted.map(([k])=>k.length>40?k.slice(0,40)+'…':k),
+    topicSorted.map(([,v])=>v), 'Publications', '#d97706', true, {labelColors:PALETTE.mixed.slice(0,topicSorted.length)});
+
+  const qsSorted=Object.entries(qsMap).sort((a,b)=>b[1]-a[1]).slice(0,15);
+  createBar('qs-chart', qsSorted.map(([k])=>k), qsSorted.map(([,v])=>v), 'Publications', '#0d9488', false);
+
+  const theSorted=Object.entries(theMap).sort((a,b)=>b[1]-a[1]).slice(0,15);
+  createBar('the-chart', theSorted.map(([k])=>k), theSorted.map(([,v])=>v), 'Publications', '#263871', false);
+}
+
+// ── IMPACT ────────────────────────────────────────────────────
+function renderImpact() {
+  const fwcis = filteredData.map(r=>r._fwci).filter(f=>f>0);
+  const fwciBins=['<0.5','0.5-1','1-2','2-3','3-5','5-10','10+'];
+  const fwciCount=[0,0,0,0,0,0,0];
+  fwcis.forEach(f=>{
+    if(f<0.5)fwciCount[0]++; else if(f<1)fwciCount[1]++; else if(f<2)fwciCount[2]++;
+    else if(f<3)fwciCount[3]++; else if(f<5)fwciCount[4]++; else if(f<10)fwciCount[5]++; else fwciCount[6]++;
+  });
+  createBar('fwci-dist-chart', fwciBins, fwciCount, 'Papers', '#1e2d56', false,
+    {labelColors:['#e11d48','#d97706','#f59e0b','#16a34a','#0d9488','#1e2d56','#162040']});
+
+  // Percentile outputs
+  const allCites = filteredData.map(r=>r._citations).sort((a,b)=>b-a);
+  const total = allCites.length;
+  const p1 = Math.ceil(total*0.01), p5=Math.ceil(total*0.05), p10=Math.ceil(total*0.10), p25=Math.ceil(total*0.25);
+  const thres1=allCites[p1-1]||0, thres5=allCites[p5-1]||0, thres10=allCites[p10-1]||0, thres25=allCites[p25-1]||0;
+  createBar('percentile-chart',
+    ['Top 1%','Top 5%','Top 10%','Top 25%'],
+    [p1,p5,p10,p25], 'Papers in Percentile',
+    '#d97706', false, {labelColors:['#e11d48','#d97706','#f59e0b','#4ade80']});
+
+  // HCP table
+  const sorted = [...filteredData].sort((a,b)=>b._citations-a._citations);
+  const topN = sorted.slice(0, Math.max(20, Math.ceil(total*0.01)));
+  document.getElementById('hcp-tbody').innerHTML = topN.map((r,i)=>`
+    <tr>
+      <td>${i+1}</td>
+      <td style="max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r._title}</td>
+      <td>${r._year}</td>
+      <td style="max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r._journal}</td>
+      <td><b>${r._citations.toLocaleString()}</b></td>
+      <td>${r._fwci||'—'}</td>
+      <td>${r._doi?`<a href="https://doi.org/${r._doi}" target="_blank">${r._doi.slice(0,25)}…</a>`:'—'}</td>
+    </tr>`).join('');
+}
+
+// ── OPEN ACCESS ───────────────────────────────────────────────
+function renderOpenAccess() {
+  const oaMap = {};
+  filteredData.forEach(r=>{
+    const status = String(r['Open Access']||'').trim()||'Not Open Access';
+    const s = status==='false'||status==='0'||status.toLowerCase()==='no'?'Not Open Access':
+              status==='true'||status==='1'||status.toLowerCase()==='yes'?'Open Access':status;
+    if (!oaMap[s]) oaMap[s]={pubs:0,cites:0};
+    oaMap[s].pubs++;
+    oaMap[s].cites+=r._citations;
+  });
+
+  const labels=Object.keys(oaMap), counts=labels.map(l=>oaMap[l].pubs);
+  const colors=['#16a34a','#4ade80','#86efac','#d97706','#e11d48','#263871','#0d9488'];
+  createDoughnut('oa-pie-chart', labels, counts, colors.slice(0,labels.length));
+
+  // Citation comparison bar
+  const oaCites = labels.map(l=>oaMap[l].pubs ? (oaMap[l].cites/oaMap[l].pubs).toFixed(1) : 0);
+  createBar('oa-cites-chart', labels, oaCites, 'Avg Citations', '#d97706', false, {labelColors:colors.slice(0,labels.length)});
+
+  const total = filteredData.length || 1;
+  const oaTotal = filteredData.filter(r=>r._oa).length;
+  const nonOa = total - oaTotal;
+  const oaCitesAvg = oaTotal ? (filteredData.filter(r=>r._oa).reduce((a,r)=>a+r._citations,0)/oaTotal).toFixed(1) : 0;
+  const nonOaCitesAvg = nonOa ? (filteredData.filter(r=>!r._oa).reduce((a,r)=>a+r._citations,0)/nonOa).toFixed(1) : 0;
+
+  document.getElementById('oa-metrics').innerHTML = [
+    {label:'OA Publications', value:oaTotal.toLocaleString(), detail:`${((oaTotal/total)*100).toFixed(1)}% of total`, color:'green'},
+    {label:'Non-OA Publications', value:nonOa.toLocaleString(), detail:`${((nonOa/total)*100).toFixed(1)}% of total`, color:'rose'},
+    {label:'Avg Citations (OA)', value:oaCitesAvg, detail:'Mean for OA papers', color:'teal'},
+    {label:'Avg Citations (Non-OA)', value:nonOaCitesAvg, detail:'Mean for non-OA papers', color:'amber'},
+  ].map(m=>`<div class="metric-card ${m.color}">
+    <div class="metric-label">${m.label}</div>
+    <div class="metric-value">${m.value}</div>
+    <div class="metric-detail">${m.detail}</div>
+  </div>`).join('');
+}
+
+// ── SDG ───────────────────────────────────────────────────────
+const SDG_COLORS = {
+  '1':'#e5243b','2':'#dda63a','3':'#4c9f38','4':'#c5192d','5':'#ff3a21',
+  '6':'#26bde2','7':'#fcc30b','8':'#a21942','9':'#fd6925','10':'#dd1367',
+  '11':'#fd9d24','12':'#bf8b2e','13':'#3f7e44','14':'#0a97d9','15':'#56c02b',
+  '16':'#00689d','17':'#19486a',
+};
+const SDG_LABELS = {
+  '1':'No Poverty','2':'Zero Hunger','3':'Good Health','4':'Quality Education',
+  '5':'Gender Equality','6':'Clean Water','7':'Clean Energy','8':'Decent Work',
+  '9':'Industry & Innovation','10':'Reduced Inequalities','11':'Sustainable Cities',
+  '12':'Responsible Consumption','13':'Climate Action','14':'Life Below Water',
+  '15':'Life on Land','16':'Peace & Justice','17':'Partnerships',
+};
+
+function renderSDG() {
+  const sdgMap = {};
+  filteredData.forEach(r=>{
+    const sdgs = r._sdg.split(/[;,|]/).map(s=>s.trim()).filter(Boolean);
+    sdgs.forEach(s=>{
+      const match = s.match(/\d+/);
+      if (match) {
+        const n = match[0];
+        if (!sdgMap[n]) sdgMap[n]={pubs:0,label:SDG_LABELS[n]||`SDG ${n}`};
+        sdgMap[n].pubs++;
+      }
+    });
+  });
+
+  const sorted = Object.entries(sdgMap).sort((a,b)=>+a[0]-+b[0]);
+  if (sorted.length === 0) {
+    document.getElementById('sdg-grid').innerHTML = '<div class="no-data">No SDG data found in this dataset</div>';
+    return;
+  }
+
+  createBar('sdg-chart',
+    sorted.map(([n,v])=>`SDG ${n}: ${v.label}`),
+    sorted.map(([,v])=>v.pubs), 'Publications', '#1e2d56', false,
+    {labelColors: sorted.map(([n])=>SDG_COLORS[n]||'#263871')});
+
+  document.getElementById('sdg-grid').innerHTML = sorted.map(([n,v])=>`
+    <div class="sdg-item" style="border-top:3px solid ${SDG_COLORS[n]||'#263871'}">
+      <div class="sdg-num" style="color:${SDG_COLORS[n]||'#263871'}">${n}</div>
+      <div class="sdg-label">${v.label}</div>
+      <div class="sdg-count">${v.pubs.toLocaleString()} papers</div>
+    </div>`).join('');
+}
+
+// ── KEYWORDS ──────────────────────────────────────────────────
+const STOPWORDS = new Set(['the','a','an','and','or','of','in','to','for','with','on','at','by','from',
+  'as','is','was','are','were','be','been','being','have','has','had','do','does','did','will','would',
+  'could','should','may','might','shall','can','this','that','these','those','it','its','not','no',
+  'but','if','then','than','so','yet','nor','both','either','neither','each','few','more','most',
+  'other','some','such','only','own','same','too','very','s','t','just','about','above','after',
+  'also','between','during','study','using','based','results','data','analysis','research','paper',
+  'methods','patients','clinical','associated','significant','compared','effect','effects','found',
+  'used','showed','among','treatment','case','cases','new','year','years','two','three','four','five']);
+
+function extractKeywords(texts, topN=60) {
+  const freq = {};
+  texts.forEach(text=>{
+    (text||'').toLowerCase()
+      .replace(/[^a-z\s]/g,' ')
+      .split(/\s+/)
+      .filter(w=>w.length>3&&!STOPWORDS.has(w))
+      .forEach(w=>{freq[w]=(freq[w]||0)+1;});
+  });
+  return Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,topN);
+}
+
+function renderKeywords() {
+  const texts = filteredData.map(r=>`${r._title} ${r['Abstract']||''}`);
+  const kws = extractKeywords(texts, 60);
+  const top20 = kws.slice(0,20);
+
+  createBar('kw-chart', top20.map(([k])=>k), top20.map(([,v])=>v), 'Frequency',
+    '#1e2d56', true, {labelColors: PALETTE.sequential(20)});
+
+  const maxFreq = kws[0]?.[1] || 1;
+  const cloudColors = ['#1e2d56','#d97706','#0d9488','#e11d48','#7c3aed','#dc2626','#0284c7','#16a34a'];
+  document.getElementById('keyword-cloud').innerHTML = kws.map(([k,v],i)=>{
+    const size = 9 + Math.round((v/maxFreq)*26);
+    const col = cloudColors[i%cloudColors.length];
+    const opacity = 0.4 + (v/maxFreq)*0.6;
+    return `<span class="kw-tag" style="font-size:${size}px;background:${col}20;color:${col};opacity:${opacity}" title="${k}: ${v} occurrences">${k}</span>`;
+  }).join('');
+}
+
+// ── DATA TABLE ────────────────────────────────────────────────
+function renderDataTable() {
+  const search = (document.getElementById('table-search')?.value||'').toLowerCase();
+  const rows = filteredData.filter(r=>
+    !search ||
+    r._title.toLowerCase().includes(search) ||
+    r._authors.toLowerCase().includes(search) ||
+    r._doi.toLowerCase().includes(search) ||
+    r._journal.toLowerCase().includes(search)
+  );
+  const total = rows.length;
+  const start = tablePage * TABLE_PAGE_SIZE;
+  const end = Math.min(start + TABLE_PAGE_SIZE, total);
+  const pageRows = rows.slice(start, end);
+
+  document.getElementById('table-count').textContent = `${total.toLocaleString()} records`;
+  document.getElementById('pagination-info').textContent = `Showing ${start+1}–${end} of ${total.toLocaleString()}`;
+
+  document.getElementById('data-tbody').innerHTML = pageRows.map((r,i)=>`
+    <tr>
+      <td>${start+i+1}</td>
+      <td style="max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${r._title}">${r._title}</td>
+      <td style="max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${r._authors}">${r._authors}</td>
+      <td>${r._year||'—'}</td>
+      <td style="max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${r._journal}">${r._journal||'—'}</td>
+      <td>${r._citations.toLocaleString()}</td>
+      <td>${r._fwci||'—'}</td>
+      <td>${r._oa?'<span class="badge badge-green">OA</span>':'<span class="badge badge-navy">Restricted</span>'}</td>
+      <td>${r._doi?`<a href="https://doi.org/${r._doi}" target="_blank" title="${r._doi}">DOI ↗</a>`:'—'}</td>
+    </tr>`).join('');
+}
+
+function prevPage() { if(tablePage>0){tablePage--;renderDataTable();} }
+function nextPage() {
+  const total = filteredData.length;
+  if((tablePage+1)*TABLE_PAGE_SIZE < total){tablePage++;renderDataTable();}
+}
+
+// ── EXPORT CSV ────────────────────────────────────────────────
+function exportCSV() {
+  const fields = ['Title','Authors','Year','Scopus Source title','Citations','Views',
+    'Field-Weighted Citation Impact','CiteScore (publication year)','SJR (publication year)',
+    'Open Access','Publication type','DOI','Country/Region','Scopus Affiliation names',
+    'ASJC field name','SDG','Topic Cluster'];
+  const headers = fields.join(',');
+  const rows = filteredData.map(r =>
+    fields.map(f => {
+      const v = String(r[f]||r['_'+f]||'').replace(/"/g,'""');
+      return `"${v}"`;
+    }).join(',')
+  );
+  const csv = [headers, ...rows].join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href=url; a.download='scientobib_export.csv'; a.click();
+  URL.revokeObjectURL(url);
+  showToast(`✅ Exported ${filteredData.length.toLocaleString()} records`);
+}
+
+// ── DOWNLOAD CHART ────────────────────────────────────────────
+function downloadChart(chartId) {
+  const canvas = document.getElementById(chartId);
+  if (!canvas) return;
+  const a = document.createElement('a');
+  a.href = canvas.toDataURL('image/png');
+  a.download = `${chartId}.png`;
+  a.click();
+  showToast('✅ Chart saved as PNG');
+}
+
+// ── PDF REPORT ────────────────────────────────────────────────
+function generatePDF() {
+  showToast('📄 Generating PDF report…');
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+
+  const d = filteredData;
+  const citations = d.map(r=>r._citations);
+  const totalPubs = d.length;
+  const totalCites = citations.reduce((a,b)=>a+b,0);
+  const avgCites = totalPubs ? (totalCites/totalPubs).toFixed(1) : 0;
+  const h = calcHIndex(citations);
+  const g = calcGIndex(citations);
+  const i10 = calcI10Index(citations);
+  const avgFwci = totalPubs ? (d.reduce((a,r)=>a+r._fwci,0)/totalPubs).toFixed(2) : 0;
+  const oaCount = d.filter(r=>r._oa).length;
+
+  const W = 210, M = 15;
+  let y = 20;
+
+  // Header
+  doc.setFillColor(15,23,41);
+  doc.rect(0,0,W,35,'F');
+  doc.setFontSize(20); doc.setFont('helvetica','bold'); doc.setTextColor(251,191,36);
+  doc.text('ScientoBib — Bibliometric Analysis Report', M, 16);
+  doc.setFontSize(9); doc.setFont('helvetica','normal'); doc.setTextColor(168,188,216);
+  doc.text(`Generated: ${new Date().toLocaleDateString('en-IN',{dateStyle:'long'})}   |   Records analysed: ${totalPubs.toLocaleString()}`, M, 25);
+  y = 45;
+
+  // Overview
+  doc.setFontSize(13); doc.setFont('helvetica','bold'); doc.setTextColor(15,23,41);
+  doc.text('1. Overview Metrics', M, y); y+=8;
+
+  doc.setFontSize(9); doc.setFont('helvetica','normal'); doc.setTextColor(75,85,99);
+  const overviewData = [
+    ['Metric','Value','Metric','Value'],
+    ['Total Publications', totalPubs.toLocaleString(), 'h-index', h],
+    ['Total Citations', totalCites.toLocaleString(), 'g-index', g],
+    ['Avg Citations / Paper', avgCites, 'i10-index', i10],
+    ['Avg FWCI', avgFwci, 'Open Access %', `${totalPubs?((oaCount/totalPubs)*100).toFixed(1):0}%`],
+    ['Collab. Index', totalPubs?(d.reduce((a,r)=>a+r._authors_n,0)/totalPubs).toFixed(1):0,
+     'Intl. Collab. Rate', `${totalPubs?((d.filter(r=>r._countries_n>1).length/totalPubs)*100).toFixed(1):0}%`],
+  ];
+  doc.autoTable({ startY:y, head:[overviewData[0]], body:overviewData.slice(1),
+    theme:'grid', headStyles:{fillColor:[15,23,41],textColor:[251,191,36],fontSize:8},
+    bodyStyles:{fontSize:8}, margin:{left:M,right:M}, columnStyles:{0:{fontStyle:'bold'},2:{fontStyle:'bold'}} });
+  y = doc.lastAutoTable.finalY + 10;
+
+  // Top Authors
+  doc.setFontSize(13); doc.setFont('helvetica','bold'); doc.setTextColor(15,23,41);
+  doc.text('2. Top Authors by Publications', M, y); y+=5;
+  const authorMap={};
+  d.forEach(r=>{ r._authors.split(/[,;]/).map(a=>a.trim()).filter(Boolean).forEach(a=>{
+    if(!authorMap[a])authorMap[a]={pubs:0,cites:0};
+    authorMap[a].pubs++; authorMap[a].cites+=r._citations;
+  });});
+  const topAuth=Object.entries(authorMap).sort((a,b)=>b[1].pubs-a[1].pubs).slice(0,10);
+  doc.autoTable({ startY:y, head:[['#','Author','Publications','Citations']],
+    body: topAuth.map(([n,v],i)=>[i+1,n,v.pubs,v.cites.toLocaleString()]),
+    theme:'striped', headStyles:{fillColor:[30,45,86],textColor:255,fontSize:8},
+    bodyStyles:{fontSize:8}, margin:{left:M,right:M} });
+  y = doc.lastAutoTable.finalY + 10;
+
+  // Top Journals
+  doc.setFontSize(13); doc.setFont('helvetica','bold'); doc.setTextColor(15,23,41);
+  doc.text('3. Top Journals', M, y); y+=5;
+  const jMap={};
+  d.forEach(r=>{ const j=r._journal||'Unknown'; if(!jMap[j])jMap[j]={pubs:0,cites:0};
+    jMap[j].pubs++; jMap[j].cites+=r._citations; });
+  const topJ=Object.entries(jMap).sort((a,b)=>b[1].pubs-a[1].pubs).slice(0,10);
+  doc.autoTable({ startY:y, head:[['#','Journal','Publications','Citations']],
+    body: topJ.map(([n,v],i)=>[i+1,n.length>55?n.slice(0,55)+'…':n,v.pubs,v.cites.toLocaleString()]),
+    theme:'striped', headStyles:{fillColor:[30,45,86],textColor:255,fontSize:8},
+    bodyStyles:{fontSize:8}, margin:{left:M,right:M} });
+  y = doc.lastAutoTable.finalY + 10;
+
+  // Year table
+  if (y > 220) { doc.addPage(); y = 20; }
+  doc.setFontSize(13); doc.setFont('helvetica','bold'); doc.setTextColor(15,23,41);
+  doc.text('4. Year-wise Summary', M, y); y+=5;
+  const yearMap={};
+  d.forEach(r=>{ const yr=r._year; if(!yr||yr<1950||yr>2100) return;
+    if(!yearMap[yr])yearMap[yr]={pubs:0,cites:0};
+    yearMap[yr].pubs++; yearMap[yr].cites+=r._citations; });
+  const years=Object.keys(yearMap).map(Number).sort((a,b)=>b-a);
+  doc.autoTable({ startY:y, head:[['Year','Publications','Citations','Avg Citations/Paper']],
+    body: years.map(yr=>[yr,yearMap[yr].pubs,yearMap[yr].cites.toLocaleString(),
+      (yearMap[yr].cites/yearMap[yr].pubs).toFixed(1)]),
+    theme:'striped', headStyles:{fillColor:[30,45,86],textColor:255,fontSize:8},
+    bodyStyles:{fontSize:8}, margin:{left:M,right:M} });
+
+  // Footer
+  const pageCount = doc.internal.getNumberOfPages();
+  for (let i=1; i<=pageCount; i++) {
+    doc.setPage(i);
+    doc.setFontSize(7); doc.setFont('helvetica','normal'); doc.setTextColor(156,163,175);
+    doc.text(`ScientoBib Bibliometric Dashboard · Page ${i} of ${pageCount}`, W/2, 292, {align:'center'});
+  }
+
+  doc.save('scientobib_report.pdf');
+  showToast('✅ PDF report downloaded');
+}
+
+// ── UTILITY ───────────────────────────────────────────────────
+function showLoading(show) {
+  const el = document.getElementById('loading-overlay');
+  el.classList.toggle('show', show);
+}
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 3500);
+}
+
+// ── INIT ──────────────────────────────────────────────────────
+// Register Chart.js defaults
+Chart.defaults.font.family = 'IBM Plex Sans';
+Chart.defaults.color = '#4b5563';
+
+console.log('%cScientoBib v2.0 — Ready', 'color:#fbbf24;font-weight:bold;font-size:14px;');
+</script>
+</body>
+</html>

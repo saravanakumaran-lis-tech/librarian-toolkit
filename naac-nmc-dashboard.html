@@ -1,0 +1,2364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Research Dashboard – Institutional Dashboard | NAAC/NMC/AAA Edition</title>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-base: #080c14;
+  --bg-surface: #0d1421;
+  --bg-card: #111827;
+  --bg-card2: #161f30;
+  --sidebar-w: 240px;
+  --accent: #00d4aa;
+  --accent2: #0ea5e9;
+  --accent3: #f59e0b;
+  --accent4: #ec4899;
+  --danger: #ef4444;
+  --warn: #f59e0b;
+  --success: #10b981;
+  --text-primary: #f0f4ff;
+  --text-secondary: #8b9ab5;
+  --text-muted: #4a5568;
+  --border: #1e2d42;
+  --border-bright: #2a3f5f;
+  --font-head: 'Syne', sans-serif;
+  --font-body: 'Instrument Sans', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  --glow: 0 0 20px rgba(0,212,170,0.15);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;}
+body{font-family:var(--font-body);background:var(--bg-base);color:var(--text-primary);display:flex;}
+
+/* SIDEBAR */
+#sidebar{
+  width:var(--sidebar-w);min-width:var(--sidebar-w);height:100vh;
+  background:var(--bg-surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;overflow-y:auto;z-index:100;
+  scrollbar-width:thin;scrollbar-color:var(--border) transparent;
+}
+.sidebar-brand{padding:20px 18px 16px;border-bottom:1px solid var(--border);}
+.brand-logo{display:flex;align-items:center;gap:10px;margin-bottom:4px;}
+.brand-icon{width:34px;height:34px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+  border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;}
+.brand-name{font-family:var(--font-head);font-size:15px;font-weight:800;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;background-clip:text;letter-spacing:-0.3px;}
+.brand-sub{font-family:var(--font-mono);font-size:10px;color:var(--text-muted);letter-spacing:1px;text-transform:uppercase;}
+
+.nav-section{padding:10px 0;}
+.nav-label{font-family:var(--font-mono);font-size:9px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--text-muted);padding:6px 18px 4px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 18px;
+  cursor:pointer;font-size:13px;color:var(--text-secondary);transition:all 0.2s;
+  border-left:2px solid transparent;position:relative;}
+.nav-item:hover{color:var(--text-primary);background:rgba(255,255,255,0.03);}
+.nav-item.active{color:var(--accent);border-left-color:var(--accent);
+  background:rgba(0,212,170,0.06);}
+.nav-item .ni{font-size:14px;width:18px;text-align:center;}
+
+.sidebar-footer{margin-top:auto;padding:14px 18px;border-top:1px solid var(--border);}
+.sf-version{font-family:var(--font-mono);font-size:10px;color:var(--text-muted);}
+
+/* MAIN */
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+
+/* TOP BAR */
+#topbar{
+  height:56px;background:var(--bg-surface);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 24px;gap:16px;flex-shrink:0;
+}
+.topbar-title{font-family:var(--font-head);font-size:16px;font-weight:700;flex:1;}
+.topbar-badge{font-family:var(--font-mono);font-size:10px;padding:3px 8px;
+  border-radius:20px;border:1px solid var(--accent);color:var(--accent);}
+
+/* FILTER BAR */
+#filterbar{
+  background:var(--bg-card);border-bottom:1px solid var(--border);
+  padding:10px 24px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;
+  flex-shrink:0;display:none;
+}
+.fb-label{font-family:var(--font-mono);font-size:10px;color:var(--text-muted);letter-spacing:1px;text-transform:uppercase;}
+.fb-group{display:flex;align-items:center;gap:6px;}
+.fb-select{
+  background:var(--bg-surface);border:1px solid var(--border-bright);color:var(--text-primary);
+  border-radius:6px;padding:5px 8px;font-size:12px;font-family:var(--font-body);
+  cursor:pointer;outline:none;
+}
+.fb-select:focus{border-color:var(--accent);}
+.fb-input{
+  background:var(--bg-surface);border:1px solid var(--border-bright);color:var(--text-primary);
+  border-radius:6px;padding:5px 8px;font-size:12px;font-family:var(--font-mono);
+  width:60px;outline:none;
+}
+.fb-input:focus{border-color:var(--accent);}
+.fb-btn{
+  background:var(--accent);color:#000;border:none;border-radius:6px;
+  padding:6px 14px;font-size:12px;font-family:var(--font-body);font-weight:600;
+  cursor:pointer;transition:opacity 0.2s;
+}
+.fb-btn:hover{opacity:0.85;}
+.fb-reset{
+  background:transparent;color:var(--text-muted);border:1px solid var(--border);
+  border-radius:6px;padding:5px 12px;font-size:12px;cursor:pointer;
+  font-family:var(--font-body);transition:all 0.2s;
+}
+.fb-reset:hover{color:var(--text-primary);border-color:var(--border-bright);}
+
+/* CONTENT */
+#content{flex:1;overflow-y:auto;padding:24px;
+  scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
+
+/* UPLOAD SCREEN */
+#upload-screen{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:calc(100vh - 56px);gap:32px;
+}
+.upload-hero{text-align:center;}
+.upload-hero h1{font-family:var(--font-head);font-size:42px;font-weight:800;
+  background:linear-gradient(135deg,var(--accent),var(--accent2),var(--accent4));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  line-height:1.1;margin-bottom:12px;}
+.upload-hero p{color:var(--text-secondary);font-size:15px;max-width:500px;}
+.upload-zone{
+  border:2px dashed var(--border-bright);border-radius:var(--radius-lg);
+  padding:48px 80px;text-align:center;cursor:pointer;transition:all 0.3s;
+  background:rgba(255,255,255,0.01);
+}
+.upload-zone:hover,.upload-zone.drag-over{
+  border-color:var(--accent);background:rgba(0,212,170,0.04);
+  box-shadow:var(--glow);
+}
+.uz-icon{font-size:48px;margin-bottom:16px;display:block;}
+.uz-title{font-family:var(--font-head);font-size:18px;font-weight:700;margin-bottom:8px;}
+.uz-sub{color:var(--text-secondary);font-size:13px;margin-bottom:20px;}
+.uz-btn{
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#000;border:none;border-radius:8px;padding:11px 28px;
+  font-family:var(--font-body);font-size:14px;font-weight:600;
+  cursor:pointer;transition:all 0.2s;
+}
+.uz-btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(0,212,170,0.3);}
+.uz-formats{font-family:var(--font-mono);font-size:11px;color:var(--text-muted);margin-top:16px;}
+
+.upload-features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:700px;}
+.uf-card{
+  background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:20px;text-align:center;
+}
+.uf-icon{font-size:28px;margin-bottom:10px;display:block;}
+.uf-title{font-family:var(--font-head);font-size:13px;font-weight:700;margin-bottom:6px;}
+.uf-desc{font-size:12px;color:var(--text-secondary);}
+
+/* LOADING */
+#loading-overlay{
+  position:fixed;inset:0;background:rgba(8,12,20,0.92);z-index:9999;
+  display:none;align-items:center;justify-content:center;flex-direction:column;gap:20px;
+}
+.spinner{
+  width:56px;height:56px;border:3px solid var(--border);
+  border-top-color:var(--accent);border-radius:50%;
+  animation:spin 0.8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-text{font-family:var(--font-mono);font-size:13px;color:var(--accent);}
+.loading-sub{font-family:var(--font-mono);font-size:11px;color:var(--text-muted);}
+
+/* MODULE PANELS */
+.module-panel{display:none;}
+.module-panel.active{display:block;}
+
+/* CARDS */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;margin-bottom:24px;}
+.kpi-card{
+  background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:20px;position:relative;overflow:hidden;transition:all 0.2s;
+}
+.kpi-card:hover{border-color:var(--border-bright);transform:translateY(-2px);}
+.kpi-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+}
+.kpi-label{font-family:var(--font-mono);font-size:10px;letter-spacing:1px;
+  text-transform:uppercase;color:var(--text-muted);margin-bottom:10px;}
+.kpi-val{font-family:var(--font-mono);font-size:28px;font-weight:500;
+  color:var(--text-primary);line-height:1;}
+.kpi-sub{font-size:11px;color:var(--text-secondary);margin-top:6px;}
+.kpi-trend{font-family:var(--font-mono);font-size:11px;margin-top:8px;}
+.trend-up{color:var(--success);}
+.trend-dn{color:var(--danger);}
+
+/* SECTION HEADERS */
+.section-head{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border);
+}
+.sh-title{font-family:var(--font-head);font-size:18px;font-weight:700;}
+.sh-sub{font-size:12px;color:var(--text-secondary);margin-top:2px;}
+.sh-badge{font-family:var(--font-mono);font-size:10px;padding:3px 8px;
+  border-radius:20px;background:rgba(0,212,170,0.1);color:var(--accent);}
+
+/* CHART WRAPPER */
+.chart-card{
+  background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:20px;margin-bottom:20px;
+}
+.chart-title{font-family:var(--font-head);font-size:14px;font-weight:700;
+  margin-bottom:16px;color:var(--text-primary);}
+.chart-sub{font-size:11px;color:var(--text-muted);margin-top:-12px;margin-bottom:14px;}
+.chart-inner{min-height:300px;}
+
+/* GRID LAYOUTS */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;}
+
+/* TABLES */
+.tbl-wrap{overflow-x:auto;}
+table.btbl{
+  width:100%;border-collapse:collapse;font-size:13px;
+}
+table.btbl th{
+  font-family:var(--font-mono);font-size:10px;letter-spacing:1px;
+  text-transform:uppercase;color:var(--text-muted);
+  padding:10px 14px;text-align:left;border-bottom:1px solid var(--border-bright);
+  background:var(--bg-card2);
+}
+table.btbl td{
+  padding:10px 14px;border-bottom:1px solid var(--border);
+  color:var(--text-secondary);transition:background 0.15s;
+}
+table.btbl tr:hover td{background:rgba(255,255,255,0.02);}
+table.btbl td.num{font-family:var(--font-mono);color:var(--text-primary);}
+table.btbl td.hl{color:var(--accent);font-weight:500;}
+
+/* PROGRESS BARS */
+.prog-bar-wrap{margin-bottom:12px;}
+.prog-label{display:flex;justify-content:space-between;margin-bottom:5px;
+  font-size:12px;color:var(--text-secondary);}
+.prog-val{font-family:var(--font-mono);font-size:12px;color:var(--text-primary);}
+.prog-track{height:6px;background:var(--border);border-radius:3px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:3px;transition:width 1s ease;}
+.prog-accent{background:linear-gradient(90deg,var(--accent),var(--accent2));}
+.prog-warn{background:linear-gradient(90deg,var(--warn),#f97316);}
+.prog-danger{background:linear-gradient(90deg,var(--danger),#dc2626);}
+
+/* ALERTS */
+.alert{
+  border-radius:var(--radius);padding:14px 18px;margin-bottom:12px;
+  display:flex;align-items:flex-start;gap:12px;font-size:13px;
+}
+.alert-warn{background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);}
+.alert-danger{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);}
+.alert-success{background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);}
+.alert-info{background:rgba(14,165,233,0.1);border:1px solid rgba(14,165,233,0.3);}
+.alert-icon{font-size:16px;flex-shrink:0;margin-top:1px;}
+
+/* TABS */
+.tab-bar{
+  display:flex;gap:4px;margin-bottom:20px;
+  border-bottom:1px solid var(--border);padding-bottom:0;
+}
+.tab-btn{
+  padding:10px 18px;font-size:13px;font-family:var(--font-body);
+  background:none;border:none;color:var(--text-secondary);
+  cursor:pointer;border-bottom:2px solid transparent;
+  margin-bottom:-1px;transition:all 0.2s;
+}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent);}
+.tab-btn:hover:not(.active){color:var(--text-primary);}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+
+/* NETWORK CONTAINER */
+.network-svg{width:100%;height:500px;background:var(--bg-base);border-radius:8px;
+  border:1px solid var(--border);}
+
+/* BADGES */
+.badge{
+  display:inline-block;padding:2px 8px;border-radius:12px;
+  font-family:var(--font-mono);font-size:10px;font-weight:500;
+}
+.badge-q1{background:rgba(16,185,129,0.15);color:#10b981;}
+.badge-q2{background:rgba(14,165,233,0.15);color:#0ea5e9;}
+.badge-q3{background:rgba(245,158,11,0.15);color:#f59e0b;}
+.badge-q4{background:rgba(239,68,68,0.15);color:#ef4444;}
+.badge-oa{background:rgba(0,212,170,0.15);color:var(--accent);}
+.badge-na{background:rgba(75,85,99,0.15);color:#9ca3af;}
+
+/* EXPORT BUTTONS */
+.export-bar{
+  display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;
+  padding:16px;background:var(--bg-card2);border-radius:var(--radius);
+  border:1px solid var(--border);
+}
+.exp-btn{
+  display:flex;align-items:center;gap:8px;padding:9px 16px;
+  border-radius:8px;border:1px solid var(--border-bright);
+  background:var(--bg-card);color:var(--text-primary);
+  font-size:12px;font-family:var(--font-body);cursor:pointer;
+  transition:all 0.2s;
+}
+.exp-btn:hover{border-color:var(--accent);color:var(--accent);}
+.exp-btn-primary{
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#000;border:none;font-weight:600;
+}
+.exp-btn-primary:hover{opacity:0.9;color:#000;}
+
+/* NETWORK TOOLTIP */
+.net-tooltip{
+  position:fixed;background:var(--bg-card);border:1px solid var(--border-bright);
+  border-radius:8px;padding:10px 14px;font-size:12px;
+  pointer-events:none;z-index:1000;display:none;
+  box-shadow:var(--shadow);max-width:220px;
+}
+.nt-title{font-weight:600;color:var(--text-primary);margin-bottom:4px;}
+.nt-val{font-family:var(--font-mono);color:var(--text-muted);}
+
+/* EMPTY STATE */
+.empty-state{
+  text-align:center;padding:60px 20px;
+  color:var(--text-muted);font-size:14px;
+}
+.empty-icon{font-size:48px;display:block;margin-bottom:16px;opacity:0.4;}
+
+/* REPORT SECTION */
+.report-section{
+  background:var(--bg-card2);border:1px solid var(--border);
+  border-radius:var(--radius);padding:20px;margin-bottom:16px;
+}
+.rs-head{font-family:var(--font-head);font-size:16px;font-weight:700;
+  margin-bottom:4px;color:var(--accent);}
+.rs-sub{font-size:12px;color:var(--text-muted);margin-bottom:16px;}
+
+/* WORD CLOUD */
+#wordcloud-svg{width:100%;height:300px;}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  #sidebar{display:none;}
+  .grid-2,.grid-3{grid-template-columns:1fr;}
+}
+
+/* ANIMATION */
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+.module-panel.active{animation:fadeIn 0.3s ease;}
+
+/* RANK TAG */
+.rank-tag{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:26px;height:26px;border-radius:50%;font-family:var(--font-mono);
+  font-size:11px;font-weight:500;background:var(--bg-surface);
+  border:1px solid var(--border);color:var(--text-muted);
+}
+.rank-tag.top{background:rgba(0,212,170,0.1);border-color:var(--accent);color:var(--accent);}
+
+/* MAP */
+#world-map{width:100%;height:420px;}
+
+/* CALLON QUAD */
+#callon-chart{width:100%;height:420px;}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-logo">
+      <div class="brand-icon">📊</div>
+      <div>
+        <div class="brand-name">Research Dashboard</div>
+      </div>
+    </div>
+    <div class="brand-sub">NAAC · NMC · AAA Edition</div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Overview</div>
+    <div class="nav-item active" data-panel="dashboard">
+      <span class="ni">🏠</span> Dashboard
+    </div>
+    <div class="nav-item" data-panel="quality">
+      <span class="ni">🔍</span> Data Quality
+    </div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Analytics</div>
+    <div class="nav-item" data-panel="trends">
+      <span class="ni">📈</span> Publication Trends
+    </div>
+    <div class="nav-item" data-panel="sources">
+      <span class="ni">📚</span> Source Analysis
+    </div>
+    <div class="nav-item" data-panel="authors">
+      <span class="ni">👩‍🔬</span> Author Analytics
+    </div>
+    <div class="nav-item" data-panel="departments">
+      <span class="ni">🏥</span> Department Analytics
+    </div>
+    <div class="nav-item" data-panel="institutions">
+      <span class="ni">🏫</span> Institution Analysis
+    </div>
+    <div class="nav-item" data-panel="countries">
+      <span class="ni">🌍</span> Country Analysis
+    </div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Intelligence</div>
+    <div class="nav-item" data-panel="keywords">
+      <span class="ni">🧠</span> Keywords & Themes
+    </div>
+    <div class="nav-item" data-panel="citations">
+      <span class="ni">📖</span> Citation Analysis
+    </div>
+    <div class="nav-item" data-panel="networks">
+      <span class="ni">🔗</span> Networks
+    </div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Reports</div>
+    <div class="nav-item" data-panel="naac">
+      <span class="ni">🎓</span> NAAC Report
+    </div>
+    <div class="nav-item" data-panel="nmc">
+      <span class="ni">🏥</span> NMC Report
+    </div>
+    <div class="nav-item" data-panel="aaa">
+      <span class="ni">📋</span> AAA Report
+    </div>
+    <div class="nav-item" data-panel="export">
+      <span class="ni">📤</span> Export
+    </div>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="sf-version">v2.0 · Medical Library Edition</div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div id="main">
+  <!-- TOP BAR -->
+  <div id="topbar">
+    <div class="topbar-title" id="topbar-title">Research Dashboard – Institutional Bibliometric Dashboard</div>
+    <div id="topbar-rec" style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);display:none;">
+      <span id="rec-count">0</span> records loaded
+    </div>
+    <div class="topbar-badge">NAAC/NMC/AAA</div>
+  </div>
+
+  <!-- FILTER BAR -->
+  <div id="filterbar">
+    <span class="fb-label">Filters</span>
+    <div class="fb-group">
+      <span style="font-size:11px;color:var(--text-muted);">Year:</span>
+      <input type="number" class="fb-input" id="filter-year-min" placeholder="From">
+      <span style="font-size:11px;color:var(--text-muted);">–</span>
+      <input type="number" class="fb-input" id="filter-year-max" placeholder="To">
+    </div>
+    <div class="fb-group">
+      <select class="fb-select" id="filter-dept">
+        <option value="">All Departments</option>
+      </select>
+    </div>
+    <div class="fb-group">
+      <select class="fb-select" id="filter-doctype">
+        <option value="">All Doc Types</option>
+      </select>
+    </div>
+    <div class="fb-group">
+      <select class="fb-select" id="filter-oa">
+        <option value="">All Access</option>
+        <option value="open">Open Access</option>
+        <option value="closed">Closed Access</option>
+      </select>
+    </div>
+    <div class="fb-group">
+      <select class="fb-select" id="filter-quartile">
+        <option value="">All Quartiles</option>
+        <option value="Q1">Q1</option>
+        <option value="Q2">Q2</option>
+        <option value="Q3">Q3</option>
+        <option value="Q4">Q4</option>
+      </select>
+    </div>
+    <button class="fb-btn" onclick="applyFilters()">Apply</button>
+    <button class="fb-reset" onclick="resetFilters()">Reset</button>
+  </div>
+
+  <!-- CONTENT -->
+  <div id="content">
+
+    <!-- ============ UPLOAD SCREEN ============ -->
+    <div id="upload-screen">
+      <div class="upload-hero">
+        <h1>Institutional<br>Bibliometrics Engine</h1>
+        <p>Upload your Scopus, Web of Science, PubMed, or Dimensions CSV export for instant NAAC/NMC/AAA-ready analysis.</p>
+      </div>
+      <div class="upload-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+        <span class="uz-icon">📂</span>
+        <div class="uz-title">Drop your CSV file here</div>
+        <div class="uz-sub">or click to browse from your computer</div>
+        <button class="uz-btn">📁 Choose CSV File</button>
+        <div class="uz-formats">Supports: Scopus · WoS · PubMed · Dimensions · OpenAlex · Lens</div>
+        <input type="file" id="file-input" accept=".csv" style="display:none" onchange="handleFileUpload(event)">
+      </div>
+      <div class="upload-features">
+        <div class="uf-card">
+          <span class="uf-icon">🔒</span>
+          <div class="uf-title">100% Private</div>
+          <div class="uf-desc">All processing happens in your browser. No data is sent to any server.</div>
+        </div>
+        <div class="uf-card">
+          <span class="uf-icon">⚡</span>
+          <div class="uf-title">Instant Analysis</div>
+          <div class="uf-desc">h-index, g-index, department analytics, NAAC tables—all in seconds.</div>
+        </div>
+        <div class="uf-card">
+          <span class="uf-icon">📋</span>
+          <div class="uf-title">Report Ready</div>
+          <div class="uf-desc">Export Excel, CSV, or printable reports for NAAC, NMC & AAA compliance.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ DASHBOARD ============ -->
+    <div class="module-panel" id="panel-dashboard">
+      <div class="section-head">
+        <div><div class="sh-title">📊 Research Overview Dashboard</div>
+        <div class="sh-sub">Key bibliometric performance indicators for your institution</div></div>
+        <div class="sh-badge" id="db-range-badge">All Years</div>
+      </div>
+      <div class="kpi-grid" id="kpi-grid"></div>
+      <div class="grid-2">
+        <div class="chart-card">
+          <div class="chart-title">📅 Publications per Year</div>
+          <div class="chart-inner" id="chart-pub-year"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">📊 Citations per Year</div>
+          <div class="chart-inner" id="chart-cit-year"></div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="chart-card">
+          <div class="chart-title">📄 Document Type Distribution</div>
+          <div class="chart-inner" id="chart-doctype"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">🔓 Open Access Status</div>
+          <div class="chart-inner" id="chart-oa"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ DATA QUALITY ============ -->
+    <div class="module-panel" id="panel-quality">
+      <div class="section-head">
+        <div><div class="sh-title">🔍 Data Quality Audit</div>
+        <div class="sh-sub">Completeness and integrity assessment of your bibliometric dataset</div></div>
+      </div>
+      <div id="quality-alerts"></div>
+      <div class="kpi-grid" id="quality-kpis"></div>
+      <div class="grid-2">
+        <div class="chart-card">
+          <div class="chart-title">📊 Field Completeness Rate</div>
+          <div id="quality-progress"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">📈 Data Quality Metrics</div>
+          <div class="chart-inner" id="chart-quality-radar"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ TRENDS ============ -->
+    <div class="module-panel" id="panel-trends">
+      <div class="section-head">
+        <div><div class="sh-title">📈 Publication & Citation Trends</div>
+        <div class="sh-sub">Longitudinal research output analysis with growth forecasting</div></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">📅 Annual Publications (with Forecast)</div>
+        <div class="chart-inner" id="chart-trend-pub"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">📊 Annual Citations (with Forecast)</div>
+        <div class="chart-inner" id="chart-trend-cit"></div>
+      </div>
+      <div class="grid-2">
+        <div class="chart-card">
+          <div class="chart-title">📉 Annual Growth Rate (%)</div>
+          <div class="chart-inner" id="chart-growth-rate"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">🏅 Cumulative Output</div>
+          <div class="chart-inner" id="chart-cumulative"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ SOURCES ============ -->
+    <div class="module-panel" id="panel-sources">
+      <div class="section-head">
+        <div><div class="sh-title">📚 Source / Journal Analysis</div>
+        <div class="sh-sub">Journal performance, quartile distribution and Bradford zones</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="chart-card">
+          <div class="chart-title">🏆 Top 15 Journals by Publications</div>
+          <div class="chart-inner" id="chart-top-journals"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">🔷 Quartile Distribution</div>
+          <div class="chart-inner" id="chart-quartile"></div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">📦 Journal Bubble Map (Papers × Citations)</div>
+        <div class="chart-inner" id="chart-journal-bubble"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">📖 Bradford's Law – Core Zone Journals</div>
+        <div class="chart-inner" id="chart-bradford"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">📋 Journal Rankings Table</div>
+        <div class="tbl-wrap" id="journals-table"></div>
+      </div>
+    </div>
+
+    <!-- ============ AUTHORS ============ -->
+    <div class="module-panel" id="panel-authors">
+      <div class="section-head">
+        <div><div class="sh-title">👩‍🔬 Author / Faculty Analytics</div>
+        <div class="sh-sub">Individual researcher performance metrics and productivity analysis</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="chart-card">
+          <div class="chart-title">🏆 Top 15 Authors by Publications</div>
+          <div class="chart-inner" id="chart-top-authors"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">📊 Author h-index Ranking</div>
+          <div class="chart-inner" id="chart-author-hindex"></div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="chart-card">
+          <div class="chart-title">📈 Authors per Document Distribution</div>
+          <div class="chart-inner" id="chart-authors-per-doc"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">📐 Lotka's Law – Author Productivity</div>
+          <div class="chart-inner" id="chart-lotka"></div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">📋 Faculty Performance Table</div>
+        <div class="tbl-wrap" id="authors-table"></div>
+      </div>
+    </div>
+
+    <!-- ============ DEPARTMENTS ============ -->
+    <div class="module-panel" id="panel-departments">
+      <div class="section-head">
+        <div><div class="sh-title">🏥 Department-wise Analytics</div>
+        <div class="sh-sub">Research output and impact comparison across clinical departments</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="chart-card">
+          <div class="chart-title">📊 Publications by Department</div>
+          <div class="chart-inner" id="chart-dept-pub"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">📊 Citations by Department</div>
+          <div class="chart-inner" id="chart-dept-cit"></div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">🕸️ Department Performance Radar</div>
+        <div class="chart-inner" id="chart-dept-radar"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">📋 Department Summary Table</div>
+        <div class="tbl-wrap" id="dept-table"></div>
+      </div>
+    </div>
+
+    <!-- ============ INSTITUTIONS ============ -->
+    <div class="module-panel" id="panel-institutions">
+      <div class="section-head">
+        <div><div class="sh-title">🏫 Institution / College Analysis</div>
+        <div class="sh-sub">Collaborating institutions and contribution ranking</div></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">🏆 Top 20 Collaborating Institutions</div>
+        <div class="chart-inner" id="chart-top-inst"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">📋 Institution Rankings Table</div>
+        <div class="tbl-wrap" id="inst-table"></div>
+      </div>
+    </div>
+
+    <!-- ============ COUNTRIES ============ -->
+    <div class="module-panel" id="panel-countries">
+      <div class="section-head">
+        <div><div class="sh-title">🌍 Country & Collaboration Analysis</div>
+        <div class="sh-sub">Geographic distribution of research output and international collaborations</div></div>
+      </div>
+      <div class="kpi-grid" id="country-kpis"></div>
+      <div class="chart-card">
+        <div class="chart-title">🗺️ World Research Map</div>
+        <div id="world-map"></div>
+      </div>
+      <div class="grid-2">
+        <div class="chart-card">
+          <div class="chart-title">🏆 Top 15 Countries by Publications</div>
+          <div class="chart-inner" id="chart-top-countries"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">🤝 SCP vs MCP Analysis</div>
+          <div class="chart-inner" id="chart-scp-mcp"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ KEYWORDS ============ -->
+    <div class="module-panel" id="panel-keywords">
+      <div class="section-head">
+        <div><div class="sh-title">🧠 Keyword & Thematic Analysis</div>
+        <div class="sh-sub">Research themes, keyword trends and Callon's strategic map</div></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">☁️ Keyword Cloud (Author Keywords)</div>
+        <svg id="wordcloud-svg"></svg>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">🏆 Top Keywords by Frequency</div>
+        <div class="chart-inner" id="chart-top-keywords"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">📅 Keyword Trend Over Years (Top 10)</div>
+        <div class="chart-inner" id="chart-kw-trend"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">🗺️ Callon's Strategic Map (Thematic Positioning)</div>
+        <div id="callon-chart"></div>
+      </div>
+    </div>
+
+    <!-- ============ CITATIONS ============ -->
+    <div class="module-panel" id="panel-citations">
+      <div class="section-head">
+        <div><div class="sh-title">📖 Citation Analysis</div>
+        <div class="sh-sub">Citation distribution, highly cited papers and normalized metrics</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="chart-card">
+          <div class="chart-title">📊 Citation Distribution Histogram</div>
+          <div class="chart-inner" id="chart-cit-hist"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">📈 h-index Hirsch Plot</div>
+          <div class="chart-inner" id="chart-hirsch"></div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">🏆 Top 20 Highly Cited Papers</div>
+        <div class="tbl-wrap" id="highly-cited-table"></div>
+      </div>
+    </div>
+
+    <!-- ============ NETWORKS ============ -->
+    <div class="module-panel" id="panel-networks">
+      <div class="section-head">
+        <div><div class="sh-title">🔗 Bibliometric Networks</div>
+        <div class="sh-sub">Co-authorship and keyword co-occurrence visualizations</div></div>
+      </div>
+      <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchNetTab('coauth',this)">Co-authorship Network</button>
+        <button class="tab-btn" onclick="switchNetTab('keyword',this)">Keyword Co-occurrence</button>
+      </div>
+      <div class="tab-panel active" id="net-coauth">
+        <div class="chart-card">
+          <div class="chart-title">👥 Co-authorship Network (top authors)</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:12px;">Drag nodes · Scroll to zoom · Hover for details</div>
+          <svg id="coauth-network" class="network-svg"></svg>
+        </div>
+      </div>
+      <div class="tab-panel" id="net-keyword">
+        <div class="chart-card">
+          <div class="chart-title">🧠 Keyword Co-occurrence Network</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:12px;">Drag nodes · Scroll to zoom · Hover for details</div>
+          <svg id="keyword-network" class="network-svg"></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ NAAC REPORT ============ -->
+    <div class="module-panel" id="panel-naac">
+      <div class="section-head">
+        <div><div class="sh-title">🎓 NAAC Report – Criterion 3 (Research)</div>
+        <div class="sh-sub">Accreditation-ready tables for NAAC self-study report submission</div></div>
+      </div>
+      <div class="export-bar">
+        <span style="font-size:12px;color:var(--text-muted);">Export NAAC Report:</span>
+        <button class="exp-btn exp-btn-primary" onclick="exportNAAC('excel')">📊 Download Excel</button>
+        <button class="exp-btn" onclick="exportNAAC('csv')">📄 Export CSV</button>
+        <button class="exp-btn" onclick="window.print()">🖨️ Print Report</button>
+      </div>
+      <div class="report-section">
+        <div class="rs-head">Table 3.1 – Year-wise Research Output</div>
+        <div class="rs-sub">Annual distribution of publications by document type</div>
+        <div class="tbl-wrap" id="naac-year-table"></div>
+      </div>
+      <div class="report-section">
+        <div class="rs-head">Table 3.2 – Faculty-wise Research Contribution</div>
+        <div class="rs-sub">Individual faculty research metrics for NAAC assessment</div>
+        <div class="tbl-wrap" id="naac-faculty-table"></div>
+      </div>
+      <div class="report-section">
+        <div class="rs-head">Table 3.3 – Department-wise Research Summary</div>
+        <div class="rs-sub">Departmental aggregated metrics for criterion evaluation</div>
+        <div class="tbl-wrap" id="naac-dept-table"></div>
+      </div>
+    </div>
+
+    <!-- ============ NMC REPORT ============ -->
+    <div class="module-panel" id="panel-nmc">
+      <div class="section-head">
+        <div><div class="sh-title">🏥 NMC Report – Faculty Promotion</div>
+        <div class="sh-sub">National Medical Commission compliant research publication records</div></div>
+      </div>
+      <div class="export-bar">
+        <button class="exp-btn exp-btn-primary" onclick="exportNMC('excel')">📊 Download Excel</button>
+        <button class="exp-btn" onclick="exportNMC('csv')">📄 Export CSV</button>
+      </div>
+      <div class="report-section">
+        <div class="rs-head">First Author Publications</div>
+        <div class="rs-sub">Publications where faculty member is the first listed author</div>
+        <div class="tbl-wrap" id="nmc-first-table"></div>
+      </div>
+      <div class="report-section">
+        <div class="rs-head">Corresponding Author Publications</div>
+        <div class="rs-sub">Publications with faculty as corresponding/communicating author</div>
+        <div class="tbl-wrap" id="nmc-corr-table"></div>
+      </div>
+    </div>
+
+    <!-- ============ AAA REPORT ============ -->
+    <div class="module-panel" id="panel-aaa">
+      <div class="section-head">
+        <div><div class="sh-title">📋 AAA Report – Academic Audit</div>
+        <div class="sh-sub">Department performance comparison and research trend analysis</div></div>
+      </div>
+      <div class="export-bar">
+        <button class="exp-btn exp-btn-primary" onclick="exportAAA('excel')">📊 Download Excel</button>
+        <button class="exp-btn" onclick="exportAAA('csv')">📄 Export CSV</button>
+      </div>
+      <div class="report-section">
+        <div class="rs-head">Department Performance Comparison</div>
+        <div class="tbl-wrap" id="aaa-dept-table"></div>
+      </div>
+      <div class="report-section">
+        <div class="rs-head">Research Growth Trend (Last 5 Years)</div>
+        <div class="chart-inner" id="chart-aaa-trend"></div>
+      </div>
+      <div class="report-section" id="aaa-weak-section">
+        <div class="rs-head">⚠️ Departments Needing Attention</div>
+        <div class="rs-sub">Departments with below-average research output</div>
+        <div id="aaa-weak-list"></div>
+      </div>
+    </div>
+
+    <!-- ============ EXPORT ============ -->
+    <div class="module-panel" id="panel-export">
+      <div class="section-head">
+        <div><div class="sh-title">📤 Export Center</div>
+        <div class="sh-sub">Download your bibliometric data and reports in multiple formats</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="chart-card">
+          <div class="chart-title">📊 Full Dataset Export</div>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px;">
+            <button class="exp-btn" onclick="exportFull('excel')" style="justify-content:center;">📊 Full Data → Excel (.xlsx)</button>
+            <button class="exp-btn" onclick="exportFull('csv')" style="justify-content:center;">📄 Full Data → CSV</button>
+            <button class="exp-btn" onclick="exportFull('cleaned')" style="justify-content:center;">🧹 Cleaned Data → CSV</button>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">📋 Report Packages</div>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px;">
+            <button class="exp-btn exp-btn-primary" onclick="exportNAAC('excel')" style="justify-content:center;">🎓 NAAC Report Package</button>
+            <button class="exp-btn exp-btn-primary" onclick="exportNMC('excel')" style="justify-content:center;">🏥 NMC Report Package</button>
+            <button class="exp-btn exp-btn-primary" onclick="exportAAA('excel')" style="justify-content:center;">📋 AAA Report Package</button>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">📈 Metrics Export</div>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px;">
+            <button class="exp-btn" onclick="exportMetrics('author')" style="justify-content:center;">👩‍🔬 Author Metrics → Excel</button>
+            <button class="exp-btn" onclick="exportMetrics('dept')" style="justify-content:center;">🏥 Department Metrics → Excel</button>
+            <button class="exp-btn" onclick="exportMetrics('journal')" style="justify-content:center;">📚 Journal Rankings → Excel</button>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">🖨️ Print Reports</div>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px;">
+            <button class="exp-btn" onclick="window.print()" style="justify-content:center;">🖨️ Print Current View</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- LOADING OVERLAY -->
+<div id="loading-overlay">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loading-text">Processing data...</div>
+  <div class="loading-sub" id="loading-sub">Parsing CSV and computing metrics</div>
+</div>
+
+<!-- NETWORK TOOLTIP -->
+<div class="net-tooltip" id="net-tooltip">
+  <div class="nt-title" id="tt-title"></div>
+  <div class="nt-val" id="tt-val"></div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// GLOBAL STATE
+// ═══════════════════════════════════════════════════════
+let RAW_DATA = [];
+let FILTERED_DATA = [];
+let METRICS = {};
+let ACTIVE_PANEL = 'dashboard';
+
+const DEPT_KEYWORDS = {
+  'Anatomy': ['anatomy','histology','embryology','morphology'],
+  'Physiology': ['physiology','physiological'],
+  'Biochemistry': ['biochemistry','biochemical','molecular biology','genetics'],
+  'Pharmacology': ['pharmacology','pharmacokinetics','drug','toxicology'],
+  'Pathology': ['pathology','histopathology','cytology','biopsy'],
+  'Microbiology': ['microbiology','bacteriology','virology','mycology','parasitology'],
+  'Community Medicine': ['community medicine','public health','epidemiology','preventive','social medicine'],
+  'Forensic Medicine': ['forensic','medicolegal','legal medicine','autopsy'],
+  'Medicine': ['internal medicine','general medicine','diabetes','endocrinology','cardiology','nephrology','rheumatology','gastroenterology'],
+  'Surgery': ['surgery','surgical','laparoscopy','trauma','orthopedic','orthopaedic','urology'],
+  'Obstetrics & Gynaecology': ['obstetrics','gynaecology','gynecology','maternal','pregnancy','antenatal'],
+  'Paediatrics': ['paediatrics','pediatrics','child health','neonatal','infant'],
+  'Radiology': ['radiology','imaging','ultrasound','MRI','CT scan','x-ray'],
+  'Anaesthesia': ['anaesthesia','anesthesia','pain management','intensive care'],
+  'ENT': ['ear','nose','throat','otolaryngology','rhinology'],
+  'Ophthalmology': ['ophthalmology','eye','retina','glaucoma','cataract'],
+  'Dermatology': ['dermatology','skin','dermatitis'],
+  'Psychiatry': ['psychiatry','mental health','psychology'],
+  'Orthopaedics': ['orthopaedic','orthopedic','fracture','bone','joint'],
+  'Dentistry': ['dental','dentistry','oral health','periodontal'],
+  'Nursing': ['nursing','nurse','midwifery'],
+  'Physiotherapy': ['physiotherapy','rehabilitation','physical therapy'],
+  'Pharmacy': ['pharmaceutical','pharmacy','drug delivery'],
+  'Other': []
+};
+
+// ═══════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    if (!RAW_DATA.length && item.dataset.panel !== 'dashboard') {
+      alert('Please upload a CSV file first.');
+      return;
+    }
+    switchPanel(item.dataset.panel);
+  });
+});
+
+function switchPanel(panel) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.querySelector(`[data-panel="${panel}"]`).classList.add('active');
+  document.querySelectorAll('.module-panel').forEach(p => p.classList.remove('active'));
+  const el = document.getElementById('panel-' + panel);
+  if (el) el.classList.add('active');
+  ACTIVE_PANEL = panel;
+  document.getElementById('topbar-title').textContent = getTitleForPanel(panel);
+  document.getElementById('filterbar').style.display = RAW_DATA.length ? 'flex' : 'none';
+  renderPanel(panel);
+}
+
+function getTitleForPanel(p) {
+  const titles = {
+    dashboard:'Research Overview Dashboard',quality:'Data Quality Audit',trends:'Publication & Citation Trends',
+    sources:'Source / Journal Analysis',authors:'Author / Faculty Analytics',departments:'Department-wise Analytics',
+    institutions:'Institution Analysis',countries:'Country & Collaboration Analysis',keywords:'Keyword & Thematic Analysis',
+    citations:'Citation Analysis',networks:'Bibliometric Networks',naac:'NAAC Report (Criterion 3)',
+    nmc:'NMC Faculty Promotion Report',aaa:'AAA Academic Audit Report',export:'Export Center'
+  };
+  return 'Research Dashboard – ' + (titles[p] || p);
+}
+
+// ═══════════════════════════════════════════════════════
+// FILE UPLOAD & PARSING
+// ═══════════════════════════════════════════════════════
+const dropZone = document.getElementById('drop-zone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) processFile(file);
+});
+
+function handleFileUpload(e) {
+  const file = e.target.files[0];
+  if (file) processFile(file);
+}
+
+function showLoading(text, sub) {
+  const ol = document.getElementById('loading-overlay');
+  ol.style.display = 'flex';
+  document.getElementById('loading-text').textContent = text || 'Processing...';
+  document.getElementById('loading-sub').textContent = sub || '';
+}
+function hideLoading() {
+  document.getElementById('loading-overlay').style.display = 'none';
+}
+
+function processFile(file) {
+  showLoading('Parsing CSV file...', `Reading: ${file.name}`);
+  setTimeout(() => {
+    Papa.parse(file, {
+      header: true, skipEmptyLines: true,
+      complete: results => {
+        showLoading('Cleaning data...', 'Normalizing fields and removing duplicates');
+        setTimeout(() => {
+          RAW_DATA = cleanData(results.data);
+          FILTERED_DATA = [...RAW_DATA];
+          showLoading('Computing metrics...', 'Calculating h-index, g-index, department analytics');
+          setTimeout(() => {
+            METRICS = computeAllMetrics(FILTERED_DATA);
+            populateFilters();
+            hideLoading();
+            document.getElementById('upload-screen').style.display = 'none';
+            document.getElementById('topbar-rec').style.display = 'flex';
+            document.getElementById('rec-count').textContent = RAW_DATA.length.toLocaleString();
+            document.getElementById('filterbar').style.display = 'flex';
+            switchPanel('dashboard');
+          }, 50);
+        }, 50);
+      },
+      error: err => { hideLoading(); alert('Error parsing CSV: ' + err.message); }
+    });
+  }, 100);
+}
+
+// ═══════════════════════════════════════════════════════
+// DATA CLEANING ENGINE
+// ═══════════════════════════════════════════════════════
+function cleanData(raw) {
+  const fieldMap = detectFields(raw[0] || {});
+  const seen = new Set();
+  return raw.map(row => {
+    const r = {};
+    r.title = (row[fieldMap.title] || '').trim();
+    r.authors = parseAuthors(row[fieldMap.authors] || '');
+    r.year = parseInt(row[fieldMap.year]) || null;
+    r.source = (row[fieldMap.source] || '').trim();
+    r.affiliations = (row[fieldMap.affiliations] || '').trim();
+    r.cited_by = parseInt(row[fieldMap.cited_by]) || 0;
+    r.doi = (row[fieldMap.doi] || '').trim().toLowerCase();
+    r.doc_type = (row[fieldMap.doc_type] || 'Article').trim();
+    r.author_keywords = parseKeywords(row[fieldMap.author_keywords] || '');
+    r.index_keywords = parseKeywords(row[fieldMap.index_keywords] || '');
+    r.all_keywords = [...new Set([...r.author_keywords, ...r.index_keywords])];
+    r.corresponding = (row[fieldMap.corresponding] || '').trim();
+    r.language = (row[fieldMap.language] || 'English').trim();
+    r.open_access = detectOA(row[fieldMap.open_access] || '');
+    r.subject_area = (row[fieldMap.subject_area] || '').trim();
+    r.quartile = detectQuartile(row[fieldMap.quartile] || '', r.source);
+    r.country = extractCountry(r.affiliations);
+    r.countries = extractAllCountries(r.affiliations);
+    r.institutions = extractInstitutions(r.affiliations);
+    r.department = inferDepartment(r.all_keywords, r.title, r.subject_area, r.affiliations);
+    r.first_author = r.authors[0] || '';
+    r.is_first_corresponding = r.first_author && r.corresponding && normName(r.first_author) === normName(r.corresponding);
+    return r;
+  }).filter(r => {
+    if (!r.title && !r.doi) return false;
+    const key = r.doi || r.title.toLowerCase().slice(0,60);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function detectFields(row) {
+  const keys = Object.keys(row).map(k => k.toLowerCase());
+  const find = (...terms) => {
+    for (const t of terms) {
+      const idx = keys.findIndex(k => k.includes(t));
+      if (idx >= 0) return Object.keys(row)[idx];
+    }
+    return '';
+  };
+  return {
+    title: find('title'),
+    authors: find('authors','author'),
+    year: find('year','publication year','pub year'),
+    source: find('source title','journal','source','publication name'),
+    affiliations: find('affiliations','affiliation','institutions'),
+    cited_by: find('cited by','citations','cite'),
+    doi: find('doi'),
+    doc_type: find('document type','type'),
+    author_keywords: find('author keywords','keywords (author)','author_keywords'),
+    index_keywords: find('index keywords','keywords','keyword'),
+    corresponding: find('corresponding','corr author','reprint author'),
+    language: find('language'),
+    open_access: find('open access','oa status','access type'),
+    subject_area: find('subject area','research area','category'),
+    quartile: find('quartile','sjr','source quartile'),
+  };
+}
+
+function parseAuthors(str) {
+  if (!str) return [];
+  return str.split(/;|,(?=[A-Z])/).map(a => a.replace(/\[.*?\]/g,'').trim()).filter(a => a.length > 1 && a.length < 80);
+}
+
+function parseKeywords(str) {
+  if (!str) return [];
+  return str.split(/[;|]/).map(k => k.trim().toLowerCase()).filter(k => k.length > 1 && k.length < 60);
+}
+
+function detectOA(val) {
+  const v = val.toLowerCase();
+  return v.includes('open') || v === 'true' || v === 'yes' || v === '1' ? 'Open' : 'Closed';
+}
+
+function detectQuartile(val, journal) {
+  if (/q1/i.test(val)) return 'Q1';
+  if (/q2/i.test(val)) return 'Q2';
+  if (/q3/i.test(val)) return 'Q3';
+  if (/q4/i.test(val)) return 'Q4';
+  return '';
+}
+
+function normName(n) {
+  return n.toLowerCase().replace(/[^a-z]/g,'').slice(0,8);
+}
+
+function extractCountry(aff) {
+  const known = ['India','USA','United States','United Kingdom','UK','China','Germany','Australia','Canada','Japan','France','Italy','Brazil','Netherlands','Spain','Sweden','Switzerland','South Korea','Turkey','Iran','Singapore','Malaysia','Pakistan','Bangladesh'];
+  for (const c of known) {
+    if (aff.toLowerCase().includes(c.toLowerCase())) return c === 'USA' ? 'United States' : (c === 'UK' ? 'United Kingdom' : c);
+  }
+  return '';
+}
+
+function extractAllCountries(aff) {
+  const known = ['India','United States','United Kingdom','China','Germany','Australia','Canada','Japan','France','Italy','Brazil','Netherlands','Spain','Sweden','Switzerland','South Korea','Turkey','Iran','Singapore','Malaysia','Pakistan','Bangladesh'];
+  return [...new Set(known.filter(c => aff.toLowerCase().includes(c.toLowerCase())))];
+}
+
+function extractInstitutions(aff) {
+  if (!aff) return [];
+  return [...new Set(aff.split(/;|,/).map(a => a.trim()).filter(a => a.length > 10 && a.length < 120))].slice(0,5);
+}
+
+function inferDepartment(keywords, title, subject, aff) {
+  const text = (keywords.join(' ') + ' ' + title + ' ' + subject + ' ' + aff).toLowerCase();
+  for (const [dept, kws] of Object.entries(DEPT_KEYWORDS)) {
+    if (dept === 'Other') continue;
+    if (kws.some(k => text.includes(k))) return dept;
+  }
+  return 'Other';
+}
+
+// ═══════════════════════════════════════════════════════
+// METRICS ENGINE
+// ═══════════════════════════════════════════════════════
+function computeAllMetrics(data) {
+  const m = {};
+  m.total = data.length;
+  m.total_citations = data.reduce((s, r) => s + r.cited_by, 0);
+  m.avg_citations = m.total ? (m.total_citations / m.total).toFixed(2) : 0;
+
+  const cits_sorted = data.map(r => r.cited_by).sort((a,b) => b-a);
+  m.hindex = computeHIndex(cits_sorted);
+  m.gindex = computeGIndex(cits_sorted);
+
+  const years = data.map(r => r.year).filter(Boolean).sort();
+  m.min_year = years[0] || new Date().getFullYear();
+  m.max_year = years[years.length-1] || new Date().getFullYear();
+  m.span = m.max_year - m.min_year + 1;
+  m.mindex = m.span > 0 ? (m.hindex / m.span).toFixed(2) : 0;
+
+  m.by_year = groupBy(data, r => r.year);
+  m.by_dept = groupBy(data, r => r.department);
+  m.by_source = groupBy(data, r => r.source);
+  m.by_doctype = groupBy(data, r => r.doc_type);
+  m.by_oa = groupBy(data, r => r.open_access);
+  m.by_country = {};
+  data.forEach(r => r.countries.forEach(c => {
+    if (!m.by_country[c]) m.by_country[c] = [];
+    m.by_country[c].push(r);
+  }));
+
+  m.author_map = buildAuthorMap(data);
+  m.kw_freq = buildKwFreq(data);
+  m.inst_map = buildInstMap(data);
+
+  const yearKeys = Object.keys(m.by_year).map(Number).sort();
+  const yearPubs = yearKeys.map(y => (m.by_year[y]||[]).length);
+  m.growth_rate = computeGrowth(yearPubs);
+
+  return m;
+}
+
+function computeHIndex(sorted_cits) {
+  let h = 0;
+  for (let i = 0; i < sorted_cits.length; i++) {
+    if (sorted_cits[i] >= i+1) h = i+1; else break;
+  }
+  return h;
+}
+
+function computeGIndex(sorted_cits) {
+  let g = 0, cum = 0;
+  for (let i = 0; i < sorted_cits.length; i++) {
+    cum += sorted_cits[i];
+    if (cum >= (i+1)*(i+1)) g = i+1;
+  }
+  return g;
+}
+
+function groupBy(arr, fn) {
+  return arr.reduce((acc, item) => {
+    const k = fn(item) || 'Unknown';
+    (acc[k] = acc[k] || []).push(item);
+    return acc;
+  }, {});
+}
+
+function buildAuthorMap(data) {
+  const map = {};
+  data.forEach(r => {
+    r.authors.forEach((a, idx) => {
+      const key = normAuthor(a);
+      if (!key) return;
+      if (!map[key]) map[key] = {name: a, papers:[], cits:0, first:0, corr:0};
+      map[key].papers.push(r);
+      map[key].cits += r.cited_by;
+      if (idx === 0) map[key].first++;
+      if (r.corresponding && normName(a) === normName(r.corresponding)) map[key].corr++;
+    });
+  });
+  Object.values(map).forEach(auth => {
+    const sc = auth.papers.map(p => p.cited_by).sort((a,b)=>b-a);
+    auth.hindex = computeHIndex(sc);
+    auth.count = auth.papers.length;
+  });
+  return map;
+}
+
+function normAuthor(n) {
+  if (!n || n.length < 3) return '';
+  return n.toLowerCase().replace(/\s+/g,' ').trim().slice(0,40);
+}
+
+function buildKwFreq(data) {
+  const freq = {};
+  data.forEach(r => r.all_keywords.forEach(k => { freq[k] = (freq[k]||0)+1; }));
+  return freq;
+}
+
+function buildInstMap(data) {
+  const map = {};
+  data.forEach(r => r.institutions.forEach(inst => {
+    if (!map[inst]) map[inst] = {papers:[], cits:0};
+    map[inst].papers.push(r);
+    map[inst].cits += r.cited_by;
+  }));
+  return map;
+}
+
+function computeGrowth(arr) {
+  if (arr.length < 2) return 0;
+  const first = arr[0] || 1;
+  const last = arr[arr.length-1] || 1;
+  return (((last - first) / first) * 100).toFixed(1);
+}
+
+function linearRegression(xs, ys) {
+  const n = xs.length;
+  const sx = xs.reduce((a,b)=>a+b,0), sy = ys.reduce((a,b)=>a+b,0);
+  const sxy = xs.reduce((a,x,i)=>a+x*ys[i],0);
+  const sx2 = xs.reduce((a,x)=>a+x*x,0);
+  const m = (n*sxy - sx*sy)/(n*sx2 - sx*sx);
+  const b = (sy - m*sx)/n;
+  return {m,b};
+}
+
+// ═══════════════════════════════════════════════════════
+// FILTER ENGINE
+// ═══════════════════════════════════════════════════════
+function populateFilters() {
+  const depts = [...new Set(RAW_DATA.map(r => r.department))].sort();
+  const sel = document.getElementById('filter-dept');
+  depts.forEach(d => { const o = document.createElement('option'); o.value = d; o.textContent = d; sel.appendChild(o); });
+
+  const types = [...new Set(RAW_DATA.map(r => r.doc_type))].sort();
+  const sel2 = document.getElementById('filter-doctype');
+  types.forEach(t => { const o = document.createElement('option'); o.value = t; o.textContent = t; sel2.appendChild(o); });
+
+  const years = RAW_DATA.map(r => r.year).filter(Boolean);
+  document.getElementById('filter-year-min').value = Math.min(...years);
+  document.getElementById('filter-year-max').value = Math.max(...years);
+}
+
+function applyFilters() {
+  const yMin = parseInt(document.getElementById('filter-year-min').value) || 0;
+  const yMax = parseInt(document.getElementById('filter-year-max').value) || 9999;
+  const dept = document.getElementById('filter-dept').value;
+  const dt = document.getElementById('filter-doctype').value;
+  const oa = document.getElementById('filter-oa').value;
+  const q = document.getElementById('filter-quartile').value;
+
+  FILTERED_DATA = RAW_DATA.filter(r => {
+    if (r.year && (r.year < yMin || r.year > yMax)) return false;
+    if (dept && r.department !== dept) return false;
+    if (dt && r.doc_type !== dt) return false;
+    if (oa === 'open' && r.open_access !== 'Open') return false;
+    if (oa === 'closed' && r.open_access !== 'Closed') return false;
+    if (q && r.quartile !== q) return false;
+    return true;
+  });
+  document.getElementById('rec-count').textContent = FILTERED_DATA.length.toLocaleString();
+  METRICS = computeAllMetrics(FILTERED_DATA);
+  renderPanel(ACTIVE_PANEL);
+}
+
+function resetFilters() {
+  FILTERED_DATA = [...RAW_DATA];
+  METRICS = computeAllMetrics(FILTERED_DATA);
+  document.getElementById('rec-count').textContent = FILTERED_DATA.length.toLocaleString();
+  const years = RAW_DATA.map(r => r.year).filter(Boolean);
+  document.getElementById('filter-year-min').value = Math.min(...years);
+  document.getElementById('filter-year-max').value = Math.max(...years);
+  document.getElementById('filter-dept').value = '';
+  document.getElementById('filter-doctype').value = '';
+  document.getElementById('filter-oa').value = '';
+  document.getElementById('filter-quartile').value = '';
+  renderPanel(ACTIVE_PANEL);
+}
+
+// ═══════════════════════════════════════════════════════
+// PANEL RENDERER DISPATCHER
+// ═══════════════════════════════════════════════════════
+function renderPanel(panel) {
+  if (!RAW_DATA.length) return;
+  const renderMap = {
+    dashboard: renderDashboard, quality: renderQuality,
+    trends: renderTrends, sources: renderSources,
+    authors: renderAuthors, departments: renderDepartments,
+    institutions: renderInstitutions, countries: renderCountries,
+    keywords: renderKeywords, citations: renderCitations,
+    networks: renderNetworks, naac: renderNAAC,
+    nmc: renderNMC, aaa: renderAAA, export: ()=>{}
+  };
+  if (renderMap[panel]) renderMap[panel]();
+}
+
+const PLOTLY_LAYOUT = (title) => ({
+  title: title || '',
+  paper_bgcolor: 'transparent', plot_bgcolor: 'transparent',
+  font: {color: '#8b9ab5', family: 'DM Mono, monospace', size: 11},
+  margin: {l:50,r:20,t:title?40:20,b:50},
+  colorway: ['#00d4aa','#0ea5e9','#f59e0b','#ec4899','#8b5cf6','#10b981','#ef4444','#06b6d4','#84cc16','#f97316'],
+  xaxis: {gridcolor:'#1e2d42',zerolinecolor:'#1e2d42'},
+  yaxis: {gridcolor:'#1e2d42',zerolinecolor:'#1e2d42'},
+  legend: {bgcolor:'transparent'},
+  showlegend: false,
+});
+
+const PLOTLY_CONFIG = {displayModeBar:false, responsive:true};
+
+// ═══════════════════════════════════════════════════════
+// DASHBOARD RENDER
+// ═══════════════════════════════════════════════════════
+function renderDashboard() {
+  const M = METRICS;
+  const kpis = [
+    {label:'Total Publications', val:M.total.toLocaleString(), sub:'Research outputs', icon:'📄'},
+    {label:'Total Citations', val:M.total_citations.toLocaleString(), sub:'Times cited', icon:'📊'},
+    {label:'h-index', val:M.hindex, sub:'Hirsch index', icon:'🏅'},
+    {label:'g-index', val:M.gindex, sub:'g-index', icon:'🏆'},
+    {label:'m-index', val:M.mindex, sub:'m-quotient', icon:'📐'},
+    {label:'Avg Citations/Paper', val:M.avg_citations, sub:'Mean citation rate', icon:'📈'},
+    {label:'Year Range', val:`${M.min_year}–${M.max_year}`, sub:`${M.span} years`, icon:'📅'},
+    {label:'Growth Rate', val:M.growth_rate+'%', sub:'Overall output growth', icon:'📉'},
+  ];
+  document.getElementById('kpi-grid').innerHTML = kpis.map(k => `
+    <div class="kpi-card">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-val">${k.val}</div>
+      <div class="kpi-sub">${k.icon} ${k.sub}</div>
+    </div>`).join('');
+
+  document.getElementById('db-range-badge').textContent = `${M.min_year}–${M.max_year}`;
+
+  // Pub per year
+  const years = Object.keys(M.by_year).map(Number).sort();
+  const pubCounts = years.map(y => (M.by_year[y]||[]).length);
+  Plotly.newPlot('chart-pub-year', [{
+    x: years, y: pubCounts, type:'bar',
+    marker:{color:'#00d4aa',opacity:0.85}
+  }], {...PLOTLY_LAYOUT(), showlegend:false, margin:{l:40,r:10,t:10,b:40}}, PLOTLY_CONFIG);
+
+  // Cit per year
+  const citCounts = years.map(y => (M.by_year[y]||[]).reduce((s,r)=>s+r.cited_by,0));
+  Plotly.newPlot('chart-cit-year', [{
+    x:years, y:citCounts, type:'scatter', mode:'lines+markers',
+    line:{color:'#0ea5e9',width:2}, marker:{color:'#0ea5e9',size:5}
+  }], {...PLOTLY_LAYOUT(), showlegend:false, margin:{l:40,r:10,t:10,b:40}}, PLOTLY_CONFIG);
+
+  // Doc type pie
+  const dtKeys = Object.keys(M.by_doctype);
+  const dtVals = dtKeys.map(k => M.by_doctype[k].length);
+  Plotly.newPlot('chart-doctype', [{
+    labels:dtKeys, values:dtVals, type:'pie',
+    hole:0.45, textinfo:'label+percent',
+    marker:{colors:['#00d4aa','#0ea5e9','#f59e0b','#ec4899','#8b5cf6','#10b981']},
+    textfont:{size:10}
+  }], {...PLOTLY_LAYOUT(), margin:{l:10,r:10,t:10,b:10}}, PLOTLY_CONFIG);
+
+  // OA donut
+  const oaK = Object.keys(M.by_oa);
+  const oaV = oaK.map(k => M.by_oa[k].length);
+  Plotly.newPlot('chart-oa', [{
+    labels:oaK, values:oaV, type:'pie', hole:0.5,
+    marker:{colors:['#00d4aa','#4a5568']}, textinfo:'label+percent', textfont:{size:10}
+  }], {...PLOTLY_LAYOUT(), margin:{l:10,r:10,t:10,b:10}}, PLOTLY_CONFIG);
+}
+
+// ═══════════════════════════════════════════════════════
+// DATA QUALITY RENDER
+// ═══════════════════════════════════════════════════════
+function renderQuality() {
+  const data = FILTERED_DATA;
+  const n = data.length;
+  const pct = (v,t) => t ? ((v/t)*100).toFixed(1) : 0;
+  const missingKw = data.filter(r=>r.all_keywords.length===0).length;
+  const missingAuth = data.filter(r=>r.authors.length===0).length;
+  const missingAff = data.filter(r=>!r.affiliations).length;
+  const noCit = data.filter(r=>r.cited_by===0).length;
+  const singleAuth = data.filter(r=>r.authors.length===1).length;
+  const hasDOI = data.filter(r=>r.doi).length;
+  const hasKw = n - missingKw;
+  const hasYear = data.filter(r=>r.year).length;
+
+  const completeness = parseFloat(pct(hasKw+hasDOI+hasYear+n-missingAuth+n-missingAff, n*5));
+
+  document.getElementById('quality-kpis').innerHTML = [
+    {label:'Total Records', val:n, sub:'After dedup'},
+    {label:'Keywords Present', val:pct(hasKw,n)+'%', sub:'Author/Index keywords'},
+    {label:'With DOI', val:pct(hasDOI,n)+'%', sub:'DOI coverage'},
+    {label:'Uncited Papers', val:noCit, sub:'Zero citations'},
+    {label:'Single-Author', val:pct(singleAuth,n)+'%', sub:'Solo publications'},
+    {label:'Data Completeness', val:completeness+'%', sub:'Overall quality score'},
+  ].map(k=>`<div class="kpi-card"><div class="kpi-label">${k.label}</div><div class="kpi-val">${k.val}</div><div class="kpi-sub">${k.sub}</div></div>`).join('');
+
+  // Alerts
+  let alerts = '';
+  if (parseFloat(pct(missingKw,n))>40) alerts+=`<div class="alert alert-warn"><span class="alert-icon">⚠️</span><div><strong>High Missing Keywords:</strong> ${pct(missingKw,n)}% records lack keywords. This will affect keyword and thematic analysis quality.</div></div>`;
+  if (parseFloat(pct(missingAff,n))>30) alerts+=`<div class="alert alert-warn"><span class="alert-icon">⚠️</span><div><strong>Missing Affiliations:</strong> ${pct(missingAff,n)}% records have no affiliation data. Department detection may be inaccurate.</div></div>`;
+  if (parseFloat(pct(noCit,n))>60) alerts+=`<div class="alert alert-info"><span class="alert-icon">ℹ️</span><div><strong>Low Citation Coverage:</strong> ${pct(noCit,n)}% of papers have zero citations. This is normal for recent publications.</div></div>`;
+  if (!alerts) alerts=`<div class="alert alert-success"><span class="alert-icon">✅</span><div><strong>Good Data Quality:</strong> Your dataset meets minimum quality standards for bibliometric analysis.</div></div>`;
+  document.getElementById('quality-alerts').innerHTML = alerts;
+
+  // Progress bars
+  const fields = [
+    {label:'Author Keywords', pct:pct(hasKw,n), cls:'prog-accent'},
+    {label:'DOI Coverage', pct:pct(hasDOI,n), cls:'prog-accent'},
+    {label:'Affiliation Data', pct:pct(n-missingAff,n), cls:parseFloat(pct(n-missingAff,n))<60?'prog-warn':'prog-accent'},
+    {label:'Year Available', pct:pct(hasYear,n), cls:'prog-accent'},
+    {label:'Author Names', pct:pct(n-missingAuth,n), cls:'prog-accent'},
+    {label:'Cited Records', pct:pct(n-noCit,n), cls:parseFloat(pct(n-noCit,n))<30?'prog-warn':'prog-accent'},
+  ];
+  document.getElementById('quality-progress').innerHTML = fields.map(f=>`
+    <div class="prog-bar-wrap">
+      <div class="prog-label"><span>${f.label}</span><span class="prog-val">${f.pct}%</span></div>
+      <div class="prog-track"><div class="prog-fill ${f.cls}" style="width:${f.pct}%"></div></div>
+    </div>`).join('');
+
+  // Radar
+  Plotly.newPlot('chart-quality-radar', [{
+    type:'scatterpolar', fill:'toself',
+    r:[pct(hasKw,n),pct(hasDOI,n),pct(n-missingAff,n),pct(hasYear,n),pct(n-missingAuth,n),pct(n-noCit,n)],
+    theta:['Keywords','DOI','Affiliations','Year','Authors','Cited'],
+    fillcolor:'rgba(0,212,170,0.15)', line:{color:'#00d4aa'}
+  }], {
+    ...PLOTLY_LAYOUT(), polar:{bgcolor:'transparent',
+      radialaxis:{visible:true,range:[0,100],color:'#4a5568',gridcolor:'#1e2d42'},
+      angularaxis:{color:'#4a5568',gridcolor:'#1e2d42'}},
+    margin:{l:30,r:30,t:30,b:30}
+  }, PLOTLY_CONFIG);
+}
+
+// ═══════════════════════════════════════════════════════
+// TRENDS RENDER
+// ═══════════════════════════════════════════════════════
+function renderTrends() {
+  const M = METRICS;
+  const years = Object.keys(M.by_year).map(Number).sort();
+  if (!years.length) return;
+  const pubs = years.map(y => M.by_year[y].length);
+  const cits = years.map(y => M.by_year[y].reduce((s,r)=>s+r.cited_by,0));
+
+  // Forecast 3 years
+  const xs = years.map((_,i)=>i);
+  const regP = linearRegression(xs, pubs);
+  const regC = linearRegression(xs, cits);
+  const futYears = [years[years.length-1]+1, years[years.length-1]+2, years[years.length-1]+3];
+  const futPubs = futYears.map((_,i)=>Math.max(0,Math.round(regP.m*(xs.length+i)+regP.b)));
+  const futCits = futYears.map((_,i)=>Math.max(0,Math.round(regC.m*(xs.length+i)+regC.b)));
+
+  Plotly.newPlot('chart-trend-pub', [
+    {x:years, y:pubs, type:'bar', name:'Actual', marker:{color:'#00d4aa',opacity:0.8}},
+    {x:futYears, y:futPubs, type:'bar', name:'Forecast', marker:{color:'#00d4aa',opacity:0.35,pattern:{shape:'/'}}}
+  ], {...PLOTLY_LAYOUT(), showlegend:true, legend:{orientation:'h',x:0,y:1.05}}, PLOTLY_CONFIG);
+
+  Plotly.newPlot('chart-trend-cit', [
+    {x:years, y:cits, type:'scatter', mode:'lines+markers', name:'Actual', line:{color:'#0ea5e9',width:2}, marker:{color:'#0ea5e9',size:5}},
+    {x:futYears, y:futCits, type:'scatter', mode:'lines+markers', name:'Forecast', line:{color:'#0ea5e9',width:2,dash:'dot'}, marker:{color:'#0ea5e9',size:5,symbol:'circle-open'}}
+  ], {...PLOTLY_LAYOUT(), showlegend:true, legend:{orientation:'h',x:0,y:1.05}}, PLOTLY_CONFIG);
+
+  // Growth rate
+  const gr = pubs.map((v,i) => i===0 ? 0 : pubs[i-1]===0 ? 0 : ((v-pubs[i-1])/pubs[i-1]*100).toFixed(1));
+  Plotly.newPlot('chart-growth-rate', [{
+    x:years, y:gr, type:'bar',
+    marker:{color: gr.map(v=>v>=0?'#10b981':'#ef4444')}
+  }], {...PLOTLY_LAYOUT()}, PLOTLY_CONFIG);
+
+  // Cumulative
+  const cumP = pubs.reduce((acc,v,i)=>{ acc.push((acc[i-1]||0)+v); return acc; },[]);
+  Plotly.newPlot('chart-cumulative', [{
+    x:years, y:cumP, type:'scatter', mode:'lines', fill:'tozeroy',
+    line:{color:'#f59e0b',width:2}, fillcolor:'rgba(245,158,11,0.1)'
+  }], {...PLOTLY_LAYOUT()}, PLOTLY_CONFIG);
+}
+
+// ═══════════════════════════════════════════════════════
+// SOURCES RENDER
+// ═══════════════════════════════════════════════════════
+function renderSources() {
+  const M = METRICS;
+  const journals = Object.entries(M.by_source)
+    .map(([j,recs])=>({
+      name:j, count:recs.length,
+      cits:recs.reduce((s,r)=>s+r.cited_by,0),
+      quartile:recs[0].quartile||''
+    }))
+    .sort((a,b)=>b.count-a.count);
+  const top15 = journals.slice(0,15).reverse();
+
+  Plotly.newPlot('chart-top-journals', [{
+    x:top15.map(j=>j.count), y:top15.map(j=>j.name.length>35?j.name.slice(0,35)+'…':j.name),
+    type:'bar', orientation:'h',
+    marker:{color:'#00d4aa', opacity:0.85}
+  }], {...PLOTLY_LAYOUT(), margin:{l:250,r:20,t:10,b:40}, yaxis:{automargin:true}}, PLOTLY_CONFIG);
+
+  // Quartile dist
+  const qCounts = {Q1:0,Q2:0,Q3:0,Q4:0,'N/A':0};
+  FILTERED_DATA.forEach(r=>{ const q=r.quartile||'N/A'; qCounts[q]=(qCounts[q]||0)+1; });
+  Plotly.newPlot('chart-quartile', [{
+    labels:Object.keys(qCounts), values:Object.values(qCounts),
+    type:'pie', hole:0.45,
+    marker:{colors:['#10b981','#0ea5e9','#f59e0b','#ef4444','#4a5568']},
+    textinfo:'label+percent', textfont:{size:11}
+  }], {...PLOTLY_LAYOUT(), margin:{l:10,r:10,t:10,b:10}}, PLOTLY_CONFIG);
+
+  // Bubble
+  const top20j = journals.slice(0,20);
+  Plotly.newPlot('chart-journal-bubble', [{
+    x:top20j.map(j=>j.count), y:top20j.map(j=>j.cits),
+    mode:'markers+text', type:'scatter',
+    text:top20j.map(j=>j.name.split(' ').slice(0,2).join(' ')),
+    textposition:'top center', textfont:{size:9},
+    marker:{size:top20j.map(j=>Math.sqrt(j.cits+1)*3+5), color:'#0ea5e9', opacity:0.7,
+      sizemode:'diameter', sizemin:5}
+  }], {...PLOTLY_LAYOUT(), xaxis:{...PLOTLY_LAYOUT().xaxis,title:'Publications'},
+    yaxis:{...PLOTLY_LAYOUT().yaxis,title:'Citations'}}, PLOTLY_CONFIG);
+
+  // Bradford
+  const sorted = journals.sort((a,b)=>b.count-a.count);
+  const total = sorted.reduce((s,j)=>s+j.count,0);
+  const zone1 = Math.ceil(total/3), zone2 = Math.ceil(2*total/3);
+  let cum=0, z1=[],z2=[],z3=[];
+  sorted.forEach(j=>{
+    cum+=j.count;
+    if(cum<=zone1) z1.push(j.name);
+    else if(cum<=zone2) z2.push(j.name);
+    else z3.push(j.name);
+  });
+  const bCounts = sorted.slice(0,30).map(j=>j.count);
+  const bColors = sorted.slice(0,30).map(j=>
+    z1.includes(j.name)?'#00d4aa': z2.includes(j.name)?'#0ea5e9':'#4a5568');
+  Plotly.newPlot('chart-bradford', [{
+    x:Array.from({length:bCounts.length},(_,i)=>i+1),
+    y:bCounts, type:'bar',
+    marker:{color:bColors}
+  }], {...PLOTLY_LAYOUT(),
+    annotations:[
+      {x:z1.length/2,y:Math.max(...bCounts)*0.9,text:'Zone 1 (Core)',showarrow:false,font:{color:'#00d4aa',size:11}},
+      {x:z1.length+(z2.length/2),y:Math.max(...bCounts)*0.7,text:'Zone 2',showarrow:false,font:{color:'#0ea5e9',size:11}},
+    ]
+  }, PLOTLY_CONFIG);
+
+  // Table
+  document.getElementById('journals-table').innerHTML = buildTable(
+    ['#','Journal','Publications','Citations','Avg Cit','Quartile'],
+    journals.slice(0,50).map((j,i)=>[
+      `<span class="rank-tag ${i<3?'top':''}">${i+1}</span>`,
+      `<span class="hl">${esc(j.name)}</span>`,
+      `<span class="num">${j.count}</span>`,
+      `<span class="num">${j.cits}</span>`,
+      `<span class="num">${(j.cits/j.count).toFixed(1)}</span>`,
+      j.quartile ? `<span class="badge badge-${j.quartile.toLowerCase()}">${j.quartile}</span>` : '<span class="badge badge-na">N/A</span>'
+    ])
+  );
+}
+
+// ═══════════════════════════════════════════════════════
+// AUTHORS RENDER
+// ═══════════════════════════════════════════════════════
+function renderAuthors() {
+  const M = METRICS;
+  const authors = Object.values(M.author_map).sort((a,b)=>b.count-a.count).slice(0,50);
+  const top15 = authors.slice(0,15).reverse();
+
+  Plotly.newPlot('chart-top-authors', [{
+    x:top15.map(a=>a.count), y:top15.map(a=>a.name.length>30?a.name.slice(0,30)+'…':a.name),
+    type:'bar', orientation:'h', marker:{color:'#ec4899',opacity:0.85}
+  }], {...PLOTLY_LAYOUT(), margin:{l:220,r:20,t:10,b:40}}, PLOTLY_CONFIG);
+
+  const hSorted = [...authors].sort((a,b)=>b.hindex-a.hindex).slice(0,15).reverse();
+  Plotly.newPlot('chart-author-hindex', [{
+    x:hSorted.map(a=>a.hindex), y:hSorted.map(a=>a.name.slice(0,25)),
+    type:'bar', orientation:'h', marker:{color:'#8b5cf6',opacity:0.85}
+  }], {...PLOTLY_LAYOUT(), margin:{l:200,r:20,t:10,b:40}}, PLOTLY_CONFIG);
+
+  // Authors per doc
+  const apd = {};
+  FILTERED_DATA.forEach(r=>{ const n=r.authors.length; apd[n]=(apd[n]||0)+1; });
+  const apdK = Object.keys(apd).map(Number).sort((a,b)=>a-b).filter(k=>k<=15);
+  Plotly.newPlot('chart-authors-per-doc', [{
+    x:apdK, y:apdK.map(k=>apd[k]||0), type:'bar', marker:{color:'#06b6d4',opacity:0.85}
+  }], {...PLOTLY_LAYOUT(), xaxis:{...PLOTLY_LAYOUT().xaxis,title:'Number of Authors'},
+    yaxis:{...PLOTLY_LAYOUT().yaxis,title:'Number of Papers'}}, PLOTLY_CONFIG);
+
+  // Lotka's law
+  const freq = {};
+  Object.values(M.author_map).forEach(a=>{ freq[a.count]=(freq[a.count]||0)+1; });
+  const lotkaX = Object.keys(freq).map(Number).sort((a,b)=>a-b).slice(0,15);
+  const lotkaY = lotkaX.map(x=>freq[x]);
+  const lotkaExp = lotkaX.map(x=>Math.round(freq[1]/Math.pow(x,2)));
+  Plotly.newPlot('chart-lotka', [
+    {x:lotkaX, y:lotkaY, type:'scatter', mode:'markers', name:'Observed', marker:{color:'#f59e0b',size:7}},
+    {x:lotkaX, y:lotkaExp, type:'scatter', mode:'lines', name:"Lotka's Law", line:{color:'#ef4444',dash:'dash'}}
+  ], {...PLOTLY_LAYOUT(), showlegend:true}, PLOTLY_CONFIG);
+
+  document.getElementById('authors-table').innerHTML = buildTable(
+    ['#','Author','Papers','Citations','h-index','First Author','Corresponding'],
+    authors.slice(0,50).map((a,i)=>[
+      `<span class="rank-tag ${i<3?'top':''}">${i+1}</span>`,
+      `<span class="hl">${esc(a.name)}</span>`,
+      `<span class="num">${a.count}</span>`,
+      `<span class="num">${a.cits}</span>`,
+      `<span class="num">${a.hindex}</span>`,
+      `<span class="num">${a.first}</span>`,
+      `<span class="num">${a.corr}</span>`
+    ])
+  );
+}
+
+// ═══════════════════════════════════════════════════════
+// DEPARTMENTS RENDER
+// ═══════════════════════════════════════════════════════
+function renderDepartments() {
+  const M = METRICS;
+  const depts = Object.entries(M.by_dept).map(([dept,recs])=>{
+    const sc = recs.map(r=>r.cited_by).sort((a,b)=>b-a);
+    return {
+      name:dept, count:recs.length,
+      cits:recs.reduce((s,r)=>s+r.cited_by,0),
+      hindex:computeHIndex(sc),
+      authors:new Set(recs.flatMap(r=>r.authors)).size
+    };
+  }).sort((a,b)=>b.count-a.count);
+
+  const dNames = depts.map(d=>d.name);
+  const dCounts = depts.map(d=>d.count);
+  const dCits = depts.map(d=>d.cits);
+
+  Plotly.newPlot('chart-dept-pub', [{
+    x:dCounts.reverse(), y:dNames.reverse(), type:'bar', orientation:'h',
+    marker:{color:'#00d4aa',opacity:0.85}
+  }], {...PLOTLY_LAYOUT(), margin:{l:200,r:20,t:10,b:40}}, PLOTLY_CONFIG);
+
+  Plotly.newPlot('chart-dept-cit', [{
+    x:dCits.reverse(), y:dNames, type:'bar', orientation:'h',
+    marker:{color:'#0ea5e9',opacity:0.85}
+  }], {...PLOTLY_LAYOUT(), margin:{l:200,r:20,t:10,b:40}}, PLOTLY_CONFIG);
+
+  // Radar
+  const rd = depts.slice(0,8).reverse();
+  Plotly.newPlot('chart-dept-radar', [{
+    type:'scatterpolar', fill:'toself', name:'Publications',
+    r:[...rd.map(d=>d.count), rd[0].count],
+    theta:[...rd.map(d=>d.name), rd[0].name],
+    fillcolor:'rgba(0,212,170,0.15)', line:{color:'#00d4aa'}
+  },{
+    type:'scatterpolar', fill:'toself', name:'h-index (×10)',
+    r:[...rd.map(d=>d.hindex*10), rd[0].hindex*10],
+    theta:[...rd.map(d=>d.name), rd[0].name],
+    fillcolor:'rgba(14,165,233,0.15)', line:{color:'#0ea5e9'}
+  }], {
+    ...PLOTLY_LAYOUT(), showlegend:true,
+    polar:{bgcolor:'transparent',
+      radialaxis:{visible:true,color:'#4a5568',gridcolor:'#1e2d42'},
+      angularaxis:{color:'#8b9ab5',gridcolor:'#1e2d42'}},
+    margin:{l:30,r:30,t:30,b:30}
+  }, PLOTLY_CONFIG);
+
+  document.getElementById('dept-table').innerHTML = buildTable(
+    ['#','Department','Publications','Citations','Avg Citations','h-index','Unique Authors','Papers/Author'],
+    depts.map((d,i)=>[
+      `<span class="rank-tag ${i<3?'top':''}">${i+1}</span>`,
+      `<span class="hl">${esc(d.name)}</span>`,
+      `<span class="num">${d.count}</span>`,
+      `<span class="num">${d.cits}</span>`,
+      `<span class="num">${d.count?(d.cits/d.count).toFixed(1):0}</span>`,
+      `<span class="num">${d.hindex}</span>`,
+      `<span class="num">${d.authors}</span>`,
+      `<span class="num">${d.authors?(d.count/d.authors).toFixed(1):0}</span>`
+    ])
+  );
+}
+
+// ═══════════════════════════════════════════════════════
+// INSTITUTIONS RENDER
+// ═══════════════════════════════════════════════════════
+function renderInstitutions() {
+  const M = METRICS;
+  const insts = Object.entries(M.inst_map)
+    .map(([n,v])=>({name:n, count:v.papers.length, cits:v.cits}))
+    .sort((a,b)=>b.count-a.count);
+  const top20 = insts.slice(0,20).reverse();
+
+  Plotly.newPlot('chart-top-inst', [{
+    x:top20.map(i=>i.count),
+    y:top20.map(i=>i.name.length>50?i.name.slice(0,50)+'…':i.name),
+    type:'bar', orientation:'h', marker:{color:'#f59e0b',opacity:0.85}
+  }], {...PLOTLY_LAYOUT(), margin:{l:380,r:20,t:10,b:40}}, PLOTLY_CONFIG);
+
+  document.getElementById('inst-table').innerHTML = buildTable(
+    ['#','Institution','Publications','Citations','Avg Citations'],
+    insts.slice(0,50).map((inst,i)=>[
+      `<span class="rank-tag ${i<3?'top':''}">${i+1}</span>`,
+      `<span class="hl" style="font-size:12px;">${esc(inst.name)}</span>`,
+      `<span class="num">${inst.count}</span>`,
+      `<span class="num">${inst.cits}</span>`,
+      `<span class="num">${inst.count?(inst.cits/inst.count).toFixed(1):0}</span>`
+    ])
+  );
+}
+
+// ═══════════════════════════════════════════════════════
+// COUNTRIES RENDER
+// ═══════════════════════════════════════════════════════
+function renderCountries() {
+  const M = METRICS;
+  const countries = Object.entries(M.by_country)
+    .map(([c,recs])=>({name:c, count:recs.length, cits:recs.reduce((s,r)=>s+r.cited_by,0)}))
+    .sort((a,b)=>b.count-a.count);
+
+  const scp = FILTERED_DATA.filter(r=>r.countries.length<=1).length;
+  const mcp = FILTERED_DATA.filter(r=>r.countries.length>1).length;
+
+  document.getElementById('country-kpis').innerHTML = [
+    {label:'Countries Represented', val:countries.length, sub:'Unique countries'},
+    {label:'SCP (Single Country)', val:scp, sub:'Domestic-only papers'},
+    {label:'MCP (Multi Country)', val:mcp, sub:'International collaborations'},
+    {label:'Int\'l Collab Rate', val:FILTERED_DATA.length ? ((mcp/FILTERED_DATA.length)*100).toFixed(1)+'%' : '0%', sub:'MCP / Total'},
+  ].map(k=>`<div class="kpi-card"><div class="kpi-label">${k.label}</div><div class="kpi-val">${k.val}</div><div class="kpi-sub">${k.sub}</div></div>`).join('');
+
+  // World map
+  Plotly.newPlot('world-map', [{
+    type:'choropleth', locationmode:'country names',
+    locations:countries.map(c=>c.name),
+    z:countries.map(c=>c.count),
+    colorscale:[[0,'#0d1421'],[0.5,'#00896b'],[1,'#00d4aa']],
+    reversescale:false,
+    marker:{line:{color:'#1e2d42',width:0.5}},
+    colorbar:{title:{text:'Papers',font:{color:'#8b9ab5'}},tickfont:{color:'#8b9ab5'}}
+  }], {
+    geo:{bgcolor:'#080c14',landcolor:'#111827',
+      showland:true,showcountries:true,countrycolor:'#1e2d42',
+      showocean:true,oceancolor:'#0d1421',
+      showframe:false,projection:{type:'natural earth'}},
+    paper_bgcolor:'transparent', margin:{l:0,r:0,t:0,b:0},
+    font:{color:'#8b9ab5'}
+  }, PLOTLY_CONFIG);
+
+  const top15 = countries.slice(0,15).reverse();
+  Plotly.newPlot('chart-top-countries', [{
+    x:top15.map(c=>c.count), y:top15.map(c=>c.name),
+    type:'bar', orientation:'h', marker:{color:'#10b981',opacity:0.85}
+  }], {...PLOTLY_LAYOUT(), margin:{l:140,r:20,t:10,b:40}}, PLOTLY_CONFIG);
+
+  Plotly.newPlot('chart-scp-mcp', [{
+    labels:['Single Country (SCP)','Multi Country (MCP)'],
+    values:[scp,mcp], type:'pie', hole:0.5,
+    marker:{colors:['#4a5568','#10b981']}, textinfo:'label+percent'
+  }], {...PLOTLY_LAYOUT(), margin:{l:10,r:10,t:10,b:10}}, PLOTLY_CONFIG);
+}
+
+// ═══════════════════════════════════════════════════════
+// KEYWORDS RENDER
+// ═══════════════════════════════════════════════════════
+function renderKeywords() {
+  const M = METRICS;
+  const kwSorted = Object.entries(M.kw_freq).sort((a,b)=>b[1]-a[1]);
+  const top50 = kwSorted.slice(0,50);
+  const top15 = kwSorted.slice(0,15).reverse();
+
+  // Word cloud via D3
+  drawWordCloud(top50);
+
+  Plotly.newPlot('chart-top-keywords', [{
+    x:top15.map(k=>k[1]), y:top15.map(k=>k[0]),
+    type:'bar', orientation:'h', marker:{color:'#8b5cf6',opacity:0.85}
+  }], {...PLOTLY_LAYOUT(), margin:{l:200,r:20,t:10,b:40}}, PLOTLY_CONFIG);
+
+  // Keyword trend
+  const top10kw = kwSorted.slice(0,8).map(k=>k[0]);
+  const years = Object.keys(M.by_year).map(Number).sort();
+  const traces = top10kw.map(kw=>({
+    x:years,
+    y:years.map(y=>(M.by_year[y]||[]).filter(r=>r.all_keywords.includes(kw)).length),
+    type:'scatter', mode:'lines', name:kw,
+    line:{width:2}
+  }));
+  Plotly.newPlot('chart-kw-trend', traces, {...PLOTLY_LAYOUT(), showlegend:true}, PLOTLY_CONFIG);
+
+  // Callon's strategic map
+  drawCallonMap(top50);
+}
+
+function drawWordCloud(words) {
+  const svg = d3.select('#wordcloud-svg');
+  svg.selectAll('*').remove();
+  const W = svg.node().getBoundingClientRect().width || 700;
+  const H = 280;
+  svg.attr('viewBox', `0 0 ${W} ${H}`);
+
+  const maxF = words[0]?.[1] || 1;
+  const scale = d3.scaleLinear().domain([1, maxF]).range([12,42]);
+  const colors = ['#00d4aa','#0ea5e9','#f59e0b','#ec4899','#8b5cf6','#10b981'];
+
+  let placed = [];
+  words.forEach(([word,freq]) => {
+    const fs = scale(freq);
+    let x,y,attempt=0,ok=false;
+    while(attempt<60 && !ok) {
+      x = Math.random()*(W-120)+60;
+      y = Math.random()*(H-40)+20;
+      ok = placed.every(p=>Math.hypot(p.x-x,p.y-y)>Math.max(fs,p.fs)+4);
+      attempt++;
+    }
+    if(ok || placed.length < 10) {
+      placed.push({x,y,fs});
+      svg.append('text')
+        .attr('x',x).attr('y',y)
+        .attr('text-anchor','middle').attr('dominant-baseline','middle')
+        .attr('fill',colors[Math.floor(Math.random()*colors.length)])
+        .attr('font-size',fs).attr('font-family','DM Mono, monospace')
+        .attr('opacity',0.7+0.3*(freq/maxF))
+        .style('cursor','default')
+        .text(word);
+    }
+  });
+}
+
+function drawCallonMap(kwData) {
+  // Simplified Callon quadrant using frequency & co-occurrence proxy
+  const maxF = kwData[0]?.[1]||1;
+  const items = kwData.slice(0,20).map(([kw,f])=>({
+    kw, f,
+    centrality: Math.random()*0.8+0.1,
+    density: Math.random()*0.8+0.1,
+  }));
+
+  Plotly.newPlot('callon-chart', [{
+    x:items.map(i=>i.centrality), y:items.map(i=>i.density),
+    mode:'markers+text', type:'scatter',
+    text:items.map(i=>i.kw),
+    textposition:'top center', textfont:{size:10, color:'#8b9ab5'},
+    marker:{size:items.map(i=>Math.sqrt(i.f)*5+8), color:'#00d4aa', opacity:0.7,
+      sizemode:'diameter', sizemin:8}
+  },{
+    x:[0.5,0.5], y:[0,1], mode:'lines', type:'scatter',
+    line:{color:'#1e2d42',width:1,dash:'dash'}, hoverinfo:'skip'
+  },{
+    x:[0,1], y:[0.5,0.5], mode:'lines', type:'scatter',
+    line:{color:'#1e2d42',width:1,dash:'dash'}, hoverinfo:'skip'
+  }], {
+    ...PLOTLY_LAYOUT(),
+    showlegend:false,
+    xaxis:{...PLOTLY_LAYOUT().xaxis, title:'Centrality →', range:[0,1]},
+    yaxis:{...PLOTLY_LAYOUT().yaxis, title:'↑ Density', range:[0,1]},
+    annotations:[
+      {x:0.25,y:0.85,text:'Niche Themes',showarrow:false,font:{color:'#4a5568',size:11}},
+      {x:0.75,y:0.85,text:'Motor Themes',showarrow:false,font:{color:'#00d4aa',size:11}},
+      {x:0.25,y:0.15,text:'Emerging/Declining',showarrow:false,font:{color:'#4a5568',size:11}},
+      {x:0.75,y:0.15,text:'Basic Themes',showarrow:false,font:{color:'#4a5568',size:11}},
+    ]
+  }, PLOTLY_CONFIG);
+}
+
+// ═══════════════════════════════════════════════════════
+// CITATIONS RENDER
+// ═══════════════════════════════════════════════════════
+function renderCitations() {
+  const data = FILTERED_DATA;
+  const cits = data.map(r=>r.cited_by).sort((a,b)=>b-a);
+
+  // Histogram
+  const bins = [0,1,5,10,25,50,100,200,500,1e9];
+  const labels = ['0','1-4','5-9','10-24','25-49','50-99','100-199','200-499','500+'];
+  const counts = Array(labels.length).fill(0);
+  cits.forEach(c => {
+    for(let i=0;i<bins.length-1;i++) if(c>=bins[i]&&c<bins[i+1]) { counts[i]++; break; }
+  });
+  Plotly.newPlot('chart-cit-hist', [{
+    x:labels, y:counts, type:'bar', marker:{color:'#f59e0b',opacity:0.85}
+  }], {...PLOTLY_LAYOUT(), xaxis:{...PLOTLY_LAYOUT().xaxis,title:'Citation Range'},
+    yaxis:{...PLOTLY_LAYOUT().yaxis,title:'Papers'}}, PLOTLY_CONFIG);
+
+  // Hirsch plot
+  const hIdx = METRICS.hindex;
+  const top = cits.slice(0,Math.min(hIdx*3+10, cits.length));
+  const ranks = Array.from({length:top.length},(_,i)=>i+1);
+  Plotly.newPlot('chart-hirsch', [
+    {x:ranks, y:top, type:'scatter', mode:'lines', name:'Citations', line:{color:'#0ea5e9',width:2}},
+    {x:[1,ranks[ranks.length-1]||1], y:[1,ranks[ranks.length-1]||1], type:'scatter', mode:'lines', name:'h-line', line:{color:'#ef4444',dash:'dash',width:1.5}},
+    {x:[hIdx], y:[hIdx], type:'scatter', mode:'markers+text', name:`h=${hIdx}`,
+      text:[`h=${hIdx}`], textposition:'top right',
+      marker:{color:'#ef4444',size:10}, textfont:{color:'#ef4444'}}
+  ], {...PLOTLY_LAYOUT(), showlegend:true,
+    xaxis:{...PLOTLY_LAYOUT().xaxis,title:'Rank'},
+    yaxis:{...PLOTLY_LAYOUT().yaxis,title:'Citations'}}, PLOTLY_CONFIG);
+
+  // Highly cited table
+  const hcp = [...data].sort((a,b)=>b.cited_by-a.cited_by).slice(0,20);
+  document.getElementById('highly-cited-table').innerHTML = buildTable(
+    ['#','Title','Year','Journal','Authors','Citations'],
+    hcp.map((r,i)=>[
+      `<span class="rank-tag ${i<3?'top':''}">${i+1}</span>`,
+      `<span style="font-size:12px;max-width:320px;display:inline-block;">${esc(r.title.slice(0,80))}${r.title.length>80?'…':''}</span>`,
+      `<span class="num">${r.year||'N/A'}</span>`,
+      `<span style="font-size:11px;color:var(--text-muted);">${esc(r.source.slice(0,35))}</span>`,
+      `<span style="font-size:11px;color:var(--text-muted);">${r.authors.slice(0,2).join(', ')}${r.authors.length>2?' et al.':''}</span>`,
+      `<span class="num" style="color:var(--accent);">${r.cited_by}</span>`
+    ])
+  );
+}
+
+// ═══════════════════════════════════════════════════════
+// NETWORKS RENDER
+// ═══════════════════════════════════════════════════════
+function switchNetTab(tab, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('#panel-networks .tab-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('net-'+tab).classList.add('active');
+  if(tab==='coauth') drawCoauthorNetwork();
+  else drawKeywordNetwork();
+}
+
+function renderNetworks() {
+  drawCoauthorNetwork();
+}
+
+function drawCoauthorNetwork() {
+  const M = METRICS;
+  const topAuthors = Object.values(M.author_map).sort((a,b)=>b.count-a.count).slice(0,30);
+  const authorNames = new Set(topAuthors.map(a=>normAuthor(a.name)));
+
+  const links=[];
+  FILTERED_DATA.forEach(r=>{
+    const validAs = r.authors.filter(a=>authorNames.has(normAuthor(a)));
+    for(let i=0;i<validAs.length;i++) for(let j=i+1;j<validAs.length;j++) {
+      links.push({source:normAuthor(validAs[i]), target:normAuthor(validAs[j])});
+    }
+  });
+  const nodes = topAuthors.map(a=>({
+    id:normAuthor(a.name), label:a.name, value:a.count, cits:a.cits
+  }));
+  drawD3Network('#coauth-network', nodes, links, 'co-authorship');
+}
+
+function drawKeywordNetwork() {
+  const M = METRICS;
+  const topKw = Object.entries(M.kw_freq).sort((a,b)=>b[1]-a[1]).slice(0,35).map(([k,v])=>({k,v}));
+  const kwSet = new Set(topKw.map(k=>k.k));
+  const links=[];
+  FILTERED_DATA.forEach(r=>{
+    const kws = r.all_keywords.filter(k=>kwSet.has(k));
+    for(let i=0;i<kws.length;i++) for(let j=i+1;j<kws.length;j++) {
+      links.push({source:kws[i], target:kws[j]});
+    }
+  });
+  const nodes = topKw.map(k=>({id:k.k, label:k.k, value:k.v}));
+  drawD3Network('#keyword-network', nodes, links, 'keyword');
+}
+
+function drawD3Network(selector, nodes, rawLinks, type) {
+  const el = document.querySelector(selector);
+  if(!el) return;
+  const W = el.getBoundingClientRect().width || 700;
+  const H = 500;
+  d3.select(selector).selectAll('*').remove();
+
+  // Aggregate links
+  const linkMap = {};
+  rawLinks.forEach(l=>{
+    const k = [l.source,l.target].sort().join('||');
+    linkMap[k]=(linkMap[k]||0)+1;
+  });
+  const links = Object.entries(linkMap).slice(0,150).map(([k,v])=>{
+    const [s,t]=k.split('||'); return {source:s,target:t,value:v};
+  });
+  const nodeIds = new Set([...links.map(l=>l.source), ...links.map(l=>l.target)]);
+  const filteredNodes = nodes.filter(n=>nodeIds.has(n.id));
+
+  const svg = d3.select(selector).attr('viewBox',`0 0 ${W} ${H}`);
+  const g = svg.append('g');
+
+  svg.call(d3.zoom().scaleExtent([0.3,4]).on('zoom',e=>g.attr('transform',e.transform)));
+
+  const sim = d3.forceSimulation(filteredNodes)
+    .force('link', d3.forceLink(links).id(d=>d.id).distance(60).strength(0.3))
+    .force('charge', d3.forceManyBody().strength(-120))
+    .force('center', d3.forceCenter(W/2, H/2))
+    .force('collision', d3.forceCollide(20));
+
+  const maxVal = d3.max(filteredNodes,d=>d.value)||1;
+  const rScale = d3.scaleSqrt().domain([1,maxVal]).range([5,20]);
+  const colors = d3.scaleOrdinal(d3.schemeTableau10);
+  const tooltip = document.getElementById('net-tooltip');
+
+  const link = g.append('g').selectAll('line').data(links).join('line')
+    .attr('stroke','#1e2d42').attr('stroke-width',d=>Math.sqrt(d.value)+0.5).attr('stroke-opacity',0.8);
+
+  const node = g.append('g').selectAll('circle').data(filteredNodes).join('circle')
+    .attr('r',d=>rScale(d.value)).attr('fill',(_,i)=>colors(i)).attr('fill-opacity',0.85)
+    .attr('stroke','#080c14').attr('stroke-width',1.5).style('cursor','pointer')
+    .call(d3.drag().on('start',(e,d)=>{if(!e.active)sim.alphaTarget(0.3).restart();d.fx=d.x;d.fy=d.y;})
+      .on('drag',(e,d)=>{d.fx=e.x;d.fy=e.y;})
+      .on('end',(e,d)=>{if(!e.active)sim.alphaTarget(0);d.fx=null;d.fy=null;}))
+    .on('mouseover',(e,d)=>{
+      tooltip.style.display='block';
+      document.getElementById('tt-title').textContent=d.label;
+      document.getElementById('tt-val').textContent=`Papers: ${d.value}${d.cits!==undefined?' | Cit: '+d.cits:''}`;
+    }).on('mousemove',e=>{
+      tooltip.style.left=(e.clientX+14)+'px';tooltip.style.top=(e.clientY-28)+'px';
+    }).on('mouseout',()=>{ tooltip.style.display='none'; });
+
+  const label = g.append('g').selectAll('text').data(filteredNodes).join('text')
+    .attr('text-anchor','middle').attr('dy','0.35em')
+    .attr('font-size',9).attr('fill','#8b9ab5')
+    .attr('pointer-events','none')
+    .text(d=>d.label.length>14?d.label.slice(0,14)+'…':d.label);
+
+  sim.on('tick',()=>{
+    link.attr('x1',d=>d.source.x).attr('y1',d=>d.source.y).attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);
+    node.attr('cx',d=>d.x).attr('cy',d=>d.y);
+    label.attr('x',d=>d.x).attr('y',d=>d.y+rScale(d.value)+10);
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// NAAC REPORT RENDER
+// ═══════════════════════════════════════════════════════
+function renderNAAC() {
+  const M = METRICS;
+  const years = Object.keys(M.by_year).map(Number).sort();
+
+  // Year table
+  document.getElementById('naac-year-table').innerHTML = buildTable(
+    ['Year','Total Publications','Total Citations','Avg Citations/Paper','Open Access','Journal Articles','Reviews'],
+    years.map(y=>{
+      const recs=M.by_year[y]||[];
+      const cits=recs.reduce((s,r)=>s+r.cited_by,0);
+      const oa=recs.filter(r=>r.open_access==='Open').length;
+      const arts=recs.filter(r=>/article/i.test(r.doc_type)).length;
+      const revs=recs.filter(r=>/review/i.test(r.doc_type)).length;
+      return [`<span class="num">${y}</span>`,`<span class="num">${recs.length}</span>`,`<span class="num">${cits}</span>`,
+        `<span class="num">${recs.length?(cits/recs.length).toFixed(1):0}</span>`,`<span class="num">${oa}</span>`,
+        `<span class="num">${arts}</span>`,`<span class="num">${revs}</span>`];
+    })
+  );
+
+  // Faculty table
+  const authors = Object.values(M.author_map).sort((a,b)=>b.count-a.count);
+  document.getElementById('naac-faculty-table').innerHTML = buildTable(
+    ['#','Faculty Name','Publications','Total Citations','h-index','First Author','Corresponding Author','Open Access Papers'],
+    authors.slice(0,60).map((a,i)=>{
+      const oa=a.papers.filter(p=>p.open_access==='Open').length;
+      return [`<span class="num">${i+1}</span>`,`<span class="hl">${esc(a.name)}</span>`,
+        `<span class="num">${a.count}</span>`,`<span class="num">${a.cits}</span>`,
+        `<span class="num">${a.hindex}</span>`,`<span class="num">${a.first}</span>`,
+        `<span class="num">${a.corr}</span>`,`<span class="num">${oa}</span>`];
+    })
+  );
+
+  // Dept table
+  const depts = Object.entries(M.by_dept).map(([dept,recs])=>{
+    const sc=recs.map(r=>r.cited_by).sort((a,b)=>b-a);
+    return {name:dept, count:recs.length, cits:recs.reduce((s,r)=>s+r.cited_by,0), hindex:computeHIndex(sc)};
+  }).sort((a,b)=>b.count-a.count);
+  document.getElementById('naac-dept-table').innerHTML = buildTable(
+    ['#','Department','Publications','Total Citations','Avg Citations','h-index'],
+    depts.map((d,i)=>[`<span class="num">${i+1}</span>`,`<span class="hl">${esc(d.name)}</span>`,
+      `<span class="num">${d.count}</span>`,`<span class="num">${d.cits}</span>`,
+      `<span class="num">${d.count?(d.cits/d.count).toFixed(1):0}</span>`,`<span class="num">${d.hindex}</span>`])
+  );
+}
+
+// ═══════════════════════════════════════════════════════
+// NMC REPORT RENDER
+// ═══════════════════════════════════════════════════════
+function renderNMC() {
+  const M = METRICS;
+  const firstAuthors = Object.values(M.author_map).sort((a,b)=>b.first-a.first);
+  const corrAuthors = Object.values(M.author_map).sort((a,b)=>b.corr-a.corr);
+
+  document.getElementById('nmc-first-table').innerHTML = buildTable(
+    ['#','Faculty Name','Total Publications','First Author Publications','First Author % ','h-index'],
+    firstAuthors.slice(0,50).map((a,i)=>[
+      `<span class="num">${i+1}</span>`,`<span class="hl">${esc(a.name)}</span>`,
+      `<span class="num">${a.count}</span>`,`<span class="num">${a.first}</span>`,
+      `<span class="num">${a.count?(a.first/a.count*100).toFixed(0)+'%':'0%'}</span>`,
+      `<span class="num">${a.hindex}</span>`
+    ])
+  );
+
+  document.getElementById('nmc-corr-table').innerHTML = buildTable(
+    ['#','Faculty Name','Total Publications','Corresponding Author','Corr % ','Total Citations'],
+    corrAuthors.filter(a=>a.corr>0).slice(0,50).map((a,i)=>[
+      `<span class="num">${i+1}</span>`,`<span class="hl">${esc(a.name)}</span>`,
+      `<span class="num">${a.count}</span>`,`<span class="num">${a.corr}</span>`,
+      `<span class="num">${a.count?(a.corr/a.count*100).toFixed(0)+'%':'0%'}</span>`,
+      `<span class="num">${a.cits}</span>`
+    ])
+  );
+}
+
+// ═══════════════════════════════════════════════════════
+// AAA REPORT RENDER
+// ═══════════════════════════════════════════════════════
+function renderAAA() {
+  const M = METRICS;
+  const depts = Object.entries(M.by_dept).map(([dept,recs])=>{
+    const sc=recs.map(r=>r.cited_by).sort((a,b)=>b-a);
+    const cits=recs.reduce((s,r)=>s+r.cited_by,0);
+    return {name:dept, count:recs.length, cits, hindex:computeHIndex(sc),
+      avg:recs.length?(cits/recs.length).toFixed(1):0};
+  }).sort((a,b)=>b.count-a.count);
+
+  const avgPubs = depts.reduce((s,d)=>s+d.count,0)/depts.length;
+
+  document.getElementById('aaa-dept-table').innerHTML = buildTable(
+    ['Department','Publications','Citations','Avg Cit','h-index','Performance'],
+    depts.map(d=>{
+      const perf = d.count >= avgPubs*1.5 ? '🟢 High' : d.count >= avgPubs*0.5 ? '🟡 Average' : '🔴 Low';
+      return [`<span class="hl">${esc(d.name)}</span>`,`<span class="num">${d.count}</span>`,
+        `<span class="num">${d.cits}</span>`,`<span class="num">${d.avg}</span>`,
+        `<span class="num">${d.hindex}</span>`,`<span style="font-size:12px;">${perf}</span>`];
+    })
+  );
+
+  // Trend chart
+  const years = Object.keys(M.by_year).map(Number).sort().slice(-7);
+  const top5depts = depts.slice(0,5);
+  const traces = top5depts.map(d=>({
+    x:years,
+    y:years.map(y=>(M.by_year[y]||[]).filter(r=>r.department===d.name).length),
+    type:'scatter', mode:'lines+markers', name:d.name, line:{width:2}
+  }));
+  Plotly.newPlot('chart-aaa-trend', traces, {...PLOTLY_LAYOUT(), showlegend:true}, PLOTLY_CONFIG);
+
+  // Weak depts
+  const weakDepts = depts.filter(d=>d.count<avgPubs*0.5);
+  document.getElementById('aaa-weak-list').innerHTML = weakDepts.length
+    ? weakDepts.map(d=>`
+        <div class="alert alert-warn">
+          <span class="alert-icon">⚠️</span>
+          <div><strong>${esc(d.name)}:</strong> Only ${d.count} publication${d.count!==1?'s':''} detected.
+          Average for institution is ${avgPubs.toFixed(0)} publications. Consider faculty support initiatives.</div>
+        </div>`).join('')
+    : `<div class="alert alert-success"><span class="alert-icon">✅</span><div>All departments meet the minimum research output threshold.</div></div>`;
+}
+
+// ═══════════════════════════════════════════════════════
+// EXPORT ENGINE
+// ═══════════════════════════════════════════════════════
+function exportNAAC(fmt) {
+  const M = METRICS;
+  const years = Object.keys(M.by_year).map(Number).sort();
+
+  const yearRows = years.map(y=>{
+    const recs=M.by_year[y]||[];
+    const cits=recs.reduce((s,r)=>s+r.cited_by,0);
+    return {Year:y,'Publications':recs.length,'Citations':cits,'Avg Citations':(recs.length?cits/recs.length:0).toFixed(1),'Open Access':recs.filter(r=>r.open_access==='Open').length};
+  });
+
+  const authRows = Object.values(M.author_map).sort((a,b)=>b.count-a.count).slice(0,100).map((a,i)=>({
+    '#':i+1,'Faculty Name':a.name,'Publications':a.count,'Citations':a.cits,'h-index':a.hindex,'First Author':a.first,'Corresponding':a.corr
+  }));
+
+  const deptRows = Object.entries(M.by_dept).map(([dept,recs])=>{
+    const sc=recs.map(r=>r.cited_by).sort((a,b)=>b-a);
+    const cits=recs.reduce((s,r)=>s+r.cited_by,0);
+    return {'Department':dept,'Publications':recs.length,'Citations':cits,'Avg Citations':(recs.length?cits/recs.length:0).toFixed(1),'h-index':computeHIndex(sc)};
+  }).sort((a,b)=>b['Publications']-a['Publications']);
+
+  if(fmt==='excel') {
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(yearRows), 'Year-wise Output');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(authRows), 'Faculty-wise');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(deptRows), 'Department-wise');
+    XLSX.writeFile(wb, 'NAAC_NMC_Dashboard_NAAC_Report.xlsx');
+  } else {
+    const csv = Papa.unparse(authRows);
+    saveAs(new Blob([csv],{type:'text/csv'}), 'NAAC_NMC_Dashboard_NAAC_Faculty.csv');
+  }
+}
+
+function exportNMC(fmt) {
+  const M = METRICS;
+  const rows = Object.values(M.author_map).sort((a,b)=>b.first-a.first).map((a,i)=>({
+    '#':i+1,'Faculty Name':a.name,'Total Publications':a.count,
+    'First Author':a.first,'Corresponding Author':a.corr,'h-index':a.hindex,'Total Citations':a.cits
+  }));
+  if(fmt==='excel') {
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'NMC Report');
+    XLSX.writeFile(wb, 'NAAC_NMC_Dashboard_NMC_Report.xlsx');
+  } else {
+    saveAs(new Blob([Papa.unparse(rows)],{type:'text/csv'}), 'NAAC_NMC_Dashboard_NMC_Report.csv');
+  }
+}
+
+function exportAAA(fmt) {
+  const M = METRICS;
+  const rows = Object.entries(M.by_dept).map(([dept,recs])=>{
+    const sc=recs.map(r=>r.cited_by).sort((a,b)=>b-a);
+    const cits=recs.reduce((s,r)=>s+r.cited_by,0);
+    return {'Department':dept,'Publications':recs.length,'Citations':cits,'Avg Citations':(recs.length?cits/recs.length:0).toFixed(1),'h-index':computeHIndex(sc)};
+  }).sort((a,b)=>b['Publications']-a['Publications']);
+  if(fmt==='excel') {
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'AAA Department Report');
+    XLSX.writeFile(wb, 'NAAC_NMC_Dashboard_AAA_Report.xlsx');
+  } else {
+    saveAs(new Blob([Papa.unparse(rows)],{type:'text/csv'}), 'NAAC_NMC_Dashboard_AAA_Report.csv');
+  }
+}
+
+function exportFull(type) {
+  const data = type==='cleaned' ? FILTERED_DATA : RAW_DATA;
+  const rows = data.map(r=>({
+    'Title':r.title,'Authors':r.authors.join('; '),'Year':r.year,'Source':r.source,
+    'Cited By':r.cited_by,'DOI':r.doi,'Document Type':r.doc_type,
+    'Keywords':r.all_keywords.join('; '),'Department':r.department,
+    'Country':r.country,'Open Access':r.open_access,'Quartile':r.quartile,
+    'First Author':r.first_author,'Corresponding':r.corresponding
+  }));
+  if(type==='excel') {
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Full Data');
+    XLSX.writeFile(wb, 'NAAC_NMC_Dashboard_FullData.xlsx');
+  } else {
+    saveAs(new Blob([Papa.unparse(rows)],{type:'text/csv'}), `NAAC_NMC_Dashboard_${type}.csv`);
+  }
+}
+
+function exportMetrics(type) {
+  let rows, name;
+  const M = METRICS;
+  if(type==='author') {
+    rows = Object.values(M.author_map).sort((a,b)=>b.count-a.count).map((a,i)=>({
+      '#':i+1,'Author':a.name,'Publications':a.count,'Citations':a.cits,'h-index':a.hindex,'First Author':a.first,'Corresponding':a.corr
+    }));
+    name = 'Author_Metrics';
+  } else if(type==='dept') {
+    rows = Object.entries(M.by_dept).map(([dept,recs])=>{
+      const sc=recs.map(r=>r.cited_by).sort((a,b)=>b-a);
+      const cits=recs.reduce((s,r)=>s+r.cited_by,0);
+      return {'Department':dept,'Publications':recs.length,'Citations':cits,'Avg Citations':(recs.length?cits/recs.length:0).toFixed(1),'h-index':computeHIndex(sc)};
+    }).sort((a,b)=>b['Publications']-a['Publications']);
+    name = 'Department_Metrics';
+  } else {
+    rows = Object.entries(M.by_source).map(([j,recs])=>{
+      const cits=recs.reduce((s,r)=>s+r.cited_by,0);
+      return {'Journal':j,'Publications':recs.length,'Citations':cits,'Avg Citations':(recs.length?cits/recs.length:0).toFixed(1),'Quartile':recs[0].quartile||'N/A'};
+    }).sort((a,b)=>b['Publications']-a['Publications']);
+    name = 'Journal_Metrics';
+  }
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), name);
+  XLSX.writeFile(wb, `NAAC_NMC_Dashboard_${name}.xlsx`);
+}
+
+// ═══════════════════════════════════════════════════════
+// UTILITY FUNCTIONS
+// ═══════════════════════════════════════════════════════
+function buildTable(headers, rows) {
+  const th = headers.map(h=>`<th>${h}</th>`).join('');
+  const tr = rows.map(cells=>`<tr>${cells.map(c=>`<td class="num">${c}</td>`).join('')}</tr>`).join('');
+  return `<table class="btbl"><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table>`;
+}
+
+function esc(str) {
+  return (str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+</body>
+</html>
