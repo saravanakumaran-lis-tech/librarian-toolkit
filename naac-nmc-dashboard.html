@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Copyright (c) 2026 Saravanakumaran S. SPDX-License-Identifier: MIT -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -934,6 +935,7 @@ table.btbl td.hl{color:var(--accent);font-weight:500;}
     </div>
 
   </div><!-- /content -->
+<footer id="tk-foot" style="flex:none;padding:8px 16px;text-align:center;font:12.5px/1.6 system-ui,sans-serif;background:#14213d;color:#cbd5e1"><div><a href="index.html" style="color:#fff">&#8592; Librarian Toolkit</a> &middot; &copy; 2026 <b style="color:#fff">Saravanakumaran S</b>, Chief Librarian</div><div><a href="https://saravanakumaran-portfolio.web.app" target="_blank" rel="noopener" style="color:#fff">Portfolio</a> &middot; <a href="https://orcid.org/0009-0000-0555-7578" target="_blank" rel="noopener" style="color:#fff">ORCID</a> &middot; <a href="https://linkedin.com/in/aitechlibrarian" target="_blank" rel="noopener" style="color:#fff">LinkedIn</a> &middot; <a href="https://github.com/saravanakumaran-lis-tech/librarian-toolkit" target="_blank" rel="noopener" style="color:#fff">GitHub</a> &middot; <a href="mailto:chieflibrarian@avmc.edu.in" target="_blank" rel="noopener" style="color:#fff">Email</a></div><details><summary style="cursor:pointer;color:#7dd3fc">Footnotes and licence</summary><style>#tk-foot a{color:#fff}</style><ol style="text-align:left;max-width:900px;margin:8px auto;max-height:38vh;overflow:auto;list-style:decimal;padding-left:28px"><li><b>Department</b> is estimated by matching words in keywords, title, subject and affiliation. Verify faculty and department allocation before submission.</li><li><b>Countries</b> are matched from affiliations against a short list of common countries, so some collaborations may be missed.</li><li><b>Quartile</b> appears only if your file has a quartile column.</li><li><b>Forecast</b> is a straight-line trend for three years, an indication only.</li><li><b>Theme map:</b> a simplified keyword-level version of Callon’s centrality–density method (Callon et al., 1991). Centrality is the total link strength of a keyword to the other top 20 keywords; density is the mean of its three strongest links. It is not a full cluster analysis.</li><li><b>NAAC, NMC and AAA views</b> are working aids. Follow the current official format when you submit.</li><li><b>Source of data:</b> all figures come only from the file you load. Coverage and citation counts differ between databases and change over time, so note the export date.</li><li><b>Privacy:</b> your file is read in your browser and is not uploaded by this page. Chart libraries and fonts load from public CDNs.</li><li><b>Names:</b> different spellings of an author, institution or journal are counted separately.</li><li><b>h-index</b> (Hirsch, 2005): h papers with at least h citations each. <b>g-index</b> (Egghe, 2006): the top g papers together have at least g² citations. <b>i10-index:</b> papers with 10 or more citations.</li><li><b>Independence:</b> not affiliated with or endorsed by Scopus, SciVal, Web of Science, NAAC or NMC. Product names belong to their owners.</li><li><b>Licence:</b> program code under the <a href="LICENSE">MIT License</a>; libraries keep their own licences (<a href="THIRD_PARTY_NOTICES.md">list</a>).</li></ol></details></footer><script>addEventListener('beforeprint',function(){document.querySelector('#tk-foot details').open=true;document.querySelector('#tk-foot ol').style.maxHeight='none'});</script>
 </div><!-- /main -->
 
 <!-- LOADING OVERLAY -->
@@ -1916,13 +1918,18 @@ function drawWordCloud(words) {
 }
 
 function drawCallonMap(kwData) {
-  // Simplified Callon quadrant using frequency & co-occurrence proxy
-  const maxF = kwData[0]?.[1]||1;
-  const items = kwData.slice(0,20).map(([kw,f])=>({
-    kw, f,
-    centrality: Math.random()*0.8+0.1,
-    density: Math.random()*0.8+0.1,
-  }));
+  // Keyword-level map from real co-occurrence (equivalence index e = c_ij^2 / (c_i c_j))
+  const top = kwData.slice(0,20);
+  const sets = top.map(([kw]) => new Set(FILTERED_DATA.map((r,n)=>(r.all_keywords||[]).some(k=>k.toLowerCase()===kw.toLowerCase())?n:-1).filter(n=>n>=0)));
+  const raw = top.map(([kw,f],i) => {
+    const e = sets.map((s,j) => { if(i===j) return 0; let c=0; sets[i].forEach(n=>{ if(s.has(n)) c++; }); return c ? c*c/(sets[i].size*s.size) : 0; });
+    const best = [...e].sort((a,b)=>b-a).slice(0,3);
+    return {kw, f, c:e.reduce((a,b)=>a+b,0), d:best.reduce((a,b)=>a+b,0)/(best.length||1)};
+  });
+  // rank positions 0..1 so the dashed lines are the medians
+  const rank = key => { const v=raw.map(x=>x[key]).sort((a,b)=>a-b); return x => v.length>1 ? (v.indexOf(x[key])+v.lastIndexOf(x[key]))/2/(v.length-1)*0.86+0.07 : 0.5; };
+  const rc = rank('c'), rd = rank('d');
+  const items = raw.map(x=>({kw:x.kw, f:x.f, centrality:rc(x), density:rd(x)}));
 
   Plotly.newPlot('callon-chart', [{
     x:items.map(i=>i.centrality), y:items.map(i=>i.density),
@@ -1940,8 +1947,8 @@ function drawCallonMap(kwData) {
   }], {
     ...PLOTLY_LAYOUT(),
     showlegend:false,
-    xaxis:{...PLOTLY_LAYOUT().xaxis, title:'Centrality →', range:[0,1]},
-    yaxis:{...PLOTLY_LAYOUT().yaxis, title:'↑ Density', range:[0,1]},
+    xaxis:{...PLOTLY_LAYOUT().xaxis, title:'Centrality →', range:[0,1.08]},
+    yaxis:{...PLOTLY_LAYOUT().yaxis, title:'↑ Density', range:[0,1.08]},
     annotations:[
       {x:0.25,y:0.85,text:'Niche Themes',showarrow:false,font:{color:'#4a5568',size:11}},
       {x:0.75,y:0.85,text:'Motor Themes',showarrow:false,font:{color:'#00d4aa',size:11}},

@@ -1,20 +1,86 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Librarian Toolkit</title>
+<title>Librarian Toolkit: free Scopus and Web of Science analysis</title>
+<meta name="description" content="Three free browser tools for librarians: compare Scopus and Web of Science, build impact reports and prepare accreditation tables.">
 <style>
-:root{--i:#14213d;--a:#0f766e}*{box-sizing:border-box}body{margin:0;font:16px/1.6 system-ui,sans-serif;background:#f4f7f8;color:var(--i)}
-header{background:var(--i);color:#fff;padding:48px 20px 56px;text-align:center}h1{margin:0;font-size:clamp(28px,6vw,44px)}header p{margin:8px auto 0;max-width:620px;color:#cbd5e1}
-main{max-width:960px;margin:-28px auto 0;padding:0 16px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
-a.card{display:block;background:#fff;border-radius:14px;padding:22px;text-decoration:none;color:inherit;border-top:5px solid var(--a);box-shadow:0 6px 20px #0001;transition:transform .2s}
-a.card:hover,a.card:focus-visible{transform:translateY(-4px)}h2{margin:0 0 6px;font-size:20px}a.card span{display:inline-block;margin-top:12px;color:var(--a);font-weight:700}
-footer{max-width:960px;margin:28px auto;padding:0 16px;font-size:14px;color:#475569}
-@media (prefers-reduced-motion:reduce){a.card{transition:none}}
+:root{--ink:#14213d;--bg:#f3f6f8;--mut:#4b5a70}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font:16px/1.6 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+a{color:#0b5f8a}.w{max-width:1040px;margin:0 auto;padding:0 18px}
+header{position:relative;overflow:hidden;background:var(--ink);color:#fff;text-align:center;padding:70px 0 80px}
+canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.45}header .w{position:relative}
+h1{margin:0;font-size:clamp(32px,7vw,58px);line-height:1.1}header p{max-width:640px;margin:14px auto;color:#dbe4f0}
+.pills{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.pills span{border:1px solid #ffffff55;border-radius:99px;padding:3px 14px;font-size:14px;background:#14213dcc}
+section{margin:40px 0}h2{margin:0;font-size:24px;line-height:1.25}
+.pick{background:#fff;border-radius:16px;padding:22px;margin-top:-38px;position:relative;box-shadow:0 10px 30px #0002}
+.opts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.opts button{font:inherit;cursor:pointer;border:2px solid #cbd5e1;background:#fff;color:var(--ink);border-radius:10px;padding:10px 14px}
+.opts button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:#fff}
+#ans{margin:14px 0 0;font-weight:600}
+.tools{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));align-items:start}
+.tool{background:#fff;border-radius:16px;padding:22px;border-top:6px solid var(--c);box-shadow:0 8px 24px #0001;transition:box-shadow .2s,outline-color .2s;outline:3px solid transparent}
+.tool.on{outline-color:var(--c);box-shadow:0 14px 34px #0003}
+.head{display:flex;gap:12px;align-items:center}.num{font-size:40px;font-weight:800;color:var(--c)}.tag{margin:0;font-size:13px;font-weight:700;color:var(--c)}
+dl{margin:0 0 12px}dt{font-size:13px;font-weight:700;color:var(--mut)}dd{margin:0 0 8px}
+summary{cursor:pointer;font-weight:700;color:var(--c)}ul{padding:0;list-style:none}.tool li{margin:10px 0;padding-left:12px;border-left:3px solid var(--c)}.tool li b,.tool li span{display:block}li span{font-size:14px;color:var(--mut)}
+.try{font-size:14px;color:var(--mut)}
+.btn{display:block;text-align:center;background:var(--c);color:#fff;text-decoration:none;font-weight:700;border-radius:10px;padding:12px}
+.steps{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-top:14px}.steps div,.box{background:#fff;border-radius:14px;padding:18px}.steps p{margin:6px 0 0;font-size:15px}
+footer{background:var(--ink);color:#cbd5e1;padding:34px 0;font-size:14px}footer a{color:#fff;margin-right:16px;display:inline-block;padding:4px 0}footer strong{color:#fff;font-size:18px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.tool{transition:none}}
 </style></head><body>
-<header><h1>Librarian Toolkit</h1><p>Free research analytics tools that run in your browser. Developed by Saravanakumaran S.</p></header>
-<main>
-<a class="card" href="biblioanalytica.html"><h2>BiblioAnalytica</h2>Use Scopus and Web of Science exports together and compare them.<br><span>Open →</span></a>
-<a class="card" href="scientobib.html"><h2>ScientoBib</h2>Trends, authors, journals, countries and a PDF report from a Scopus or SciVal CSV.<br><span>Open →</span></a>
-<a class="card" href="naac-nmc-dashboard.html"><h2>NAAC–NMC Research Dashboard</h2>Accreditation-oriented views and exports from a Scopus CSV.<br><span>Open →</span></a>
+<header><canvas id="net" aria-hidden="true"></canvas><div class="w"><h1>Librarian Toolkit</h1>
+<p>Turn database exports into research insight.<sup><a href="#fn1" style="color:#7dd3fc">1</a></sup> Three free tools for librarians, built by a librarian.</p>
+<div class="pills"><span>No login</span><span>Nothing to install</span><span>Your files are not uploaded<sup><a href="#fn2" style="color:#7dd3fc">2</a></sup></span><span>Open source</span></div></div></header>
+<main class="w">
+<section class="pick" aria-labelledby="q"><h2 id="q">What do you need to do today?</h2>
+<div class="opts"><button type="button" data-t="ba" aria-pressed="false">Compare Scopus with Web of Science</button><button type="button" data-t="sb" aria-pressed="false">Make an impact report</button><button type="button" data-t="nn" aria-pressed="false">Prepare NAAC or NMC tables</button></div>
+<p id="ans" role="status">Choose one and we will point you to the right tool.</p></section>
+<section class="tools">
+<article class="tool" id="ba" style="--c:#0f766e">
+<div class="head"><span class="num">01</span><div><p class="tag">Compare two databases</p><h2>BiblioAnalytica</h2></div></div>
+<p class="lead">Load a Scopus export and a Web of Science export together, then see where the two databases agree and differ.</p>
+<dl><dt>Best for</dt><dd>Research cells, PhD scholars and librarians writing a bibliometric study.</dd><dt>You bring</dt><dd>Scopus CSV (all fields) and/or Web of Science full record (TXT or CSV). Excel also accepted.</dd><dt>You get</dt><dd>CSV export, chart images (PNG), printable report.</dd></dl>
+<details><summary>See everything inside</summary><ul><li><b>Check</b><span>Dashboard, data quality alerts, filters by year, type, language and database</span></li><li><b>Perform</b><span>Publication trends, sources with Bradford zones, highly cited papers, H, G, M and i10 indices</span></li><li><b>People</b><span>Authors with Lotka’s law and co-authorship network, institutions, countries</span></li><li><b>Structure</b><span>Keyword cloud and co-occurrence, thematic clusters, bibliographic coupling</span></li><li><b>Compare</b><span>Scopus and Web of Science side by side: years, authors, journals, document types</span></li></ul></details>
+<p class="try">Press “Load Demo Data” inside the tool.</p>
+<a class="btn" href="biblioanalytica.html">Open BiblioAnalytica</a></article>
+<article class="tool" id="sb" style="--c:#b45309">
+<div class="head"><span class="num">02</span><div><p class="tag">Deep impact report</p><h2>ScientoBib</h2></div></div>
+<p class="lead">Turn one Scopus or SciVal CSV into a filtered analysis with impact measures and a PDF report.</p>
+<dl><dt>Best for</dt><dd>Department heads, research deans and authors who need field-weighted impact.</dd><dt>You bring</dt><dd>Scopus or SciVal CSV. Up to about 50,000 rows recommended.</dd><dt>You get</dt><dd>PDF report, filtered CSV, PNG of each chart.</dd></dl>
+<details><summary>See everything inside</summary><ul><li><b>Filter</b><span>Year, minimum citations, author, institution, country, subject, open access, publication type</span></li><li><b>Trends</b><span>Publications, citations and FWCI by year with a summary table</span></li><li><b>People and venues</b><span>Authors, collaboration index, journals with CiteScore, SJR and SNIP</span></li><li><b>Reach</b><span>Institutions, countries, international collaboration</span></li><li><b>Impact</b><span>FWCI spread, top percentile papers, open access, SDG mapping, ASJC, QS and THE subjects</span></li></ul></details>
+<p class="try">Press “Load Sample Dataset” inside the tool.</p>
+<a class="btn" href="scientobib.html">Open ScientoBib</a></article>
+<article class="tool" id="nn" style="--c:#6d28d9">
+<div class="head"><span class="num">03</span><div><p class="tag">Accreditation desk</p><h2>NAAC–NMC Research Dashboard</h2></div></div>
+<p class="lead">Prepare research tables for NAAC, NMC and academic audit work from a database export.</p>
+<dl><dt>Best for</dt><dd>Medical and health science libraries, IQAC teams and accreditation committees.</dd><dt>You bring</dt><dd>CSV export from Scopus, Web of Science, PubMed, Dimensions, OpenAlex or Lens.</dd><dt>You get</dt><dd>NAAC, NMC and AAA report packages (Excel or CSV), author, department and journal metrics, print view.</dd></dl>
+<details><summary>See everything inside</summary><ul><li><b>Overview</b><span>Key indicators, data completeness audit, trends with forecast</span></li><li><b>Faculty</b><span>Author performance table, h-index ranking, department-wise comparison</span></li><li><b>Journals</b><span>Quartiles, bubble map, Bradford core journals</span></li><li><b>Themes</b><span>Keyword trends, Callon strategic map, co-authorship and keyword networks</span></li><li><b>Reports</b><span>NAAC Criterion 3 tables, NMC and AAA views, cleaned data download</span></li></ul></details>
+<p class="try">Download the sample Scopus file below and drop it into the tool.</p>
+<a class="btn" href="naac-nmc-dashboard.html">Open NAAC–NMC Research Dashboard</a></article>
+</section>
+<section><h2>Three steps</h2><div class="steps">
+<div><b>1. Export</b><p><b>Scopus:</b> search, select records, Export, CSV, tick all fields including references.<br><b>Web of Science:</b> Export, choose Full Record and Cited References, plain text or tab delimited.</p></div>
+<div><b>2. Load</b><p>Drop the file into the tool. It is read inside your browser.</p></div>
+<div><b>3. Check and report<sup><a href="#fn3">3</a></sup></b><p>Look at data quality first, then download charts, tables or the report.</p></div></div>
+<p>Practice files (made-up data): <a href="sample-scopus.csv" download>Scopus sample</a> and <a href="sample-wos.csv" download>Web of Science sample</a>.</p></section>
+<section class="box"><h2>Read before you report</h2><p>Check important figures against the source database. Different spellings of an author or institution are counted separately. NAAC, NMC and AAA views are working aids: follow the current official format when you submit. This project is independent and is not affiliated with or endorsed by Scopus, SciVal, Web of Science, NAAC or NMC.</p></section>
+<section class="box"><h2>Licence and reuse</h2><p><b>Program code:</b> <a href="LICENSE">MIT License</a>. You may use, change and share it if you keep the copyright notice.</p>
+<p><b>Guide text on this page and in the README:</b> <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Share and adapt with credit.</p>
+<p>Libraries used by the tools keep their own licences: <a href="THIRD_PARTY_NOTICES.md">see the list</a>.</p>
+<p><b>Cite as:</b> Saravanakumaran S. (2026). <i>Librarian Toolkit</i> [Computer software]. https://saravanakumaran-lis-tech.github.io/librarian-toolkit/</p></section>
+<section class="box" aria-label="Footnotes" style="font-size:14px"><h2>Footnotes</h2><ol>
+<li id="fn1"><b>Source of data:</b> all figures come only from the file you load. Coverage and citation counts differ between databases and change over time, so note the export date.</li><li id="fn2"><b>Privacy:</b> your file is read in your browser and is not uploaded by this page. Chart libraries and fonts load from public CDNs.</li><li id="fn3"><b>Names:</b> different spellings of an author, institution or journal are counted separately.</li><li><b>Independence:</b> not affiliated with or endorsed by Scopus, SciVal, Web of Science, NAAC or NMC. Product names belong to their owners.</li><li>Each tool has its own footnotes on how figures are worked out: open “Footnotes and licence” at the bottom of the tool.</li></ol></section>
 </main>
-<footer><p><b>Your files are read in your browser and are not uploaded by these pages.</b> Chart libraries and fonts load from public CDNs.</p>
-<p>Check important figures against the source database before using them in an official report. Spelling variants of an author or institution are counted separately.</p></footer>
-</body></html>
+<footer><div class="w"><strong>Saravanakumaran S</strong><br>Chief Librarian · Medical Librarianship · Scientometrics<br><a href="https://saravanakumaran-portfolio.web.app" target="_blank" rel="noopener">Portfolio</a><a href="https://orcid.org/0009-0000-0555-7578" target="_blank" rel="noopener">ORCID</a><a href="https://linkedin.com/in/aitechlibrarian" target="_blank" rel="noopener">LinkedIn</a><a href="https://github.com/saravanakumaran-lis-tech/librarian-toolkit" target="_blank" rel="noopener">GitHub</a><a href="mailto:chieflibrarian@avmc.edu.in">Email</a><br>Need help with a library problem? Write to me.<br>© 2026 Saravanakumaran S · Code: MIT · Guide text: CC BY 4.0</div></footer>
+<script>
+const msg={ba:'Use BiblioAnalytica (01).',sb:'Use ScientoBib (02).',nn:'Use the NAAC–NMC Research Dashboard (03).'};
+document.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{const t=b.dataset.t;
+document.querySelectorAll('.opts button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+document.querySelectorAll('.tool').forEach(x=>x.classList.toggle('on',x.id===t));
+document.getElementById('ans').textContent=msg[t];
+const el=document.getElementById(t);el.querySelector('details').open=true;el.scrollIntoView({block:'nearest'});});
+const c=document.getElementById('net'),g=c.getContext('2d'),still=matchMedia('(prefers-reduced-motion: reduce)');let P=[];
+function size(){c.width=c.offsetWidth;c.height=c.offsetHeight;P=Array.from({length:Math.min(70,c.width/16|0)},()=>({x:Math.random()*c.width,y:Math.random()*c.height,a:(Math.random()-.5)*.35,b:(Math.random()-.5)*.35,r:1.5+Math.random()*3}));draw()}
+function draw(){g.clearRect(0,0,c.width,c.height);P.forEach((p,i)=>{for(const q of P.slice(i+1)){const d=Math.hypot(p.x-q.x,p.y-q.y);if(d<110){g.strokeStyle='rgba(125,211,252,'+(1-d/110)+')';g.beginPath();g.moveTo(p.x,p.y);g.lineTo(q.x,q.y);g.stroke()}}g.fillStyle='#7dd3fc';g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill()})}
+function tick(){if(!still.matches){P.forEach(p=>{p.x+=p.a;p.y+=p.b;if(p.x<0||p.x>c.width)p.a*=-1;if(p.y<0||p.y>c.height)p.b*=-1});draw()}requestAnimationFrame(tick)}
+addEventListener('resize',size);size();tick();
+</script></body></html>

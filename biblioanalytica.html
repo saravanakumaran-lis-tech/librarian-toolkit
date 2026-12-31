@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Copyright (c) 2026 Saravanakumaran S. SPDX-License-Identifier: MIT -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -2488,9 +2489,16 @@ function renderThematicMap(recs) {
   ];
 
   const topKws = top50.slice(0, 20);
-  topKws.forEach(([kw, freq], i) => {
-    clusters[i % 4].items.push({ kw, freq });
+  const stats = topKws.map(([kw, freq]) => {
+    const e = topKws.filter(([o]) => o !== kw).map(([o, f]) => {
+      const c = coOccurrence[[kw, o].sort().join('|||')] || 0;
+      return c ? (c * c) / (freq * f) : 0;
+    }).sort((a, b) => b - a);
+    return { kw, freq, cen: e.reduce((a, b) => a + b, 0), den: e.slice(0, 3).reduce((a, b) => a + b, 0) / (Math.min(3, e.length) || 1) };
   });
+  const median = a => { const v = [...a].sort((x, y) => x - y), m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
+  const mc = median(stats.map(s => s.cen)), md = median(stats.map(s => s.den));
+  stats.forEach(s => clusters[s.cen > mc ? (s.den > md ? 0 : 3) : (s.den > md ? 1 : 2)].items.push(s));
 
   el.innerHTML = `
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
@@ -2896,5 +2904,6 @@ document.addEventListener('DOMContentLoaded', () => {
   Chart.defaults.plugins.tooltip.padding = 10;
 });
 </script>
+<footer id="tk-foot" style="flex:none;padding:8px 16px;text-align:center;font:12.5px/1.6 system-ui,sans-serif;background:#14213d;color:#cbd5e1"><div><a href="index.html" style="color:#fff">&#8592; Librarian Toolkit</a> &middot; &copy; 2026 <b style="color:#fff">Saravanakumaran S</b>, Chief Librarian</div><div><a href="https://saravanakumaran-portfolio.web.app" target="_blank" rel="noopener" style="color:#fff">Portfolio</a> &middot; <a href="https://orcid.org/0009-0000-0555-7578" target="_blank" rel="noopener" style="color:#fff">ORCID</a> &middot; <a href="https://linkedin.com/in/aitechlibrarian" target="_blank" rel="noopener" style="color:#fff">LinkedIn</a> &middot; <a href="https://github.com/saravanakumaran-lis-tech/librarian-toolkit" target="_blank" rel="noopener" style="color:#fff">GitHub</a> &middot; <a href="mailto:chieflibrarian@avmc.edu.in" target="_blank" rel="noopener" style="color:#fff">Email</a></div><details><summary style="cursor:pointer;color:#7dd3fc">Footnotes and licence</summary><style>#tk-foot a{color:#fff}</style><ol style="text-align:left;max-width:900px;margin:8px auto;max-height:38vh;overflow:auto;list-style:decimal;padding-left:28px"><li><b>Demo data</b> is randomly made up. Do not report it.</li><li><b>m-index:</b> h-index divided by years since the first publication in the file.</li><li><b>Lotka’s law</b> (1926): a few authors write many papers. <b>Bradford’s law</b> (1934): a few core journals publish a large share of a subject.</li><li><b>Theme map:</b> a simplified keyword-level version of Callon’s centrality–density method (Callon et al., 1991). Centrality is the total link strength of a keyword to the other top 20 keywords; density is the mean of its three strongest links. It is not a full cluster analysis.</li><li><b>Source of data:</b> all figures come only from the file you load. Coverage and citation counts differ between databases and change over time, so note the export date.</li><li><b>Privacy:</b> your file is read in your browser and is not uploaded by this page. Chart libraries and fonts load from public CDNs.</li><li><b>Names:</b> different spellings of an author, institution or journal are counted separately.</li><li><b>h-index</b> (Hirsch, 2005): h papers with at least h citations each. <b>g-index</b> (Egghe, 2006): the top g papers together have at least g² citations. <b>i10-index:</b> papers with 10 or more citations.</li><li><b>Independence:</b> not affiliated with or endorsed by Scopus, SciVal, Web of Science, NAAC or NMC. Product names belong to their owners.</li><li><b>Licence:</b> program code under the <a href="LICENSE">MIT License</a>; libraries keep their own licences (<a href="THIRD_PARTY_NOTICES.md">list</a>).</li></ol></details></footer><script>addEventListener('beforeprint',function(){document.querySelector('#tk-foot details').open=true;document.querySelector('#tk-foot ol').style.maxHeight='none'});</script>
 </body>
 </html>
